@@ -140,6 +140,13 @@ export const lt: Dictionary = {
     black: "Juoda",
     white: "Balta",
     dimensions: "Matmenys",
+    // variant selectors
+    size: "Dydis",
+    finish: "Apdaila",
+    colour: "Spalva",
+    "colour temperature": "Spalvos temperatūra",
+    control: "Valdymas",
+    dimming: "Reguliavimas",
     "materials & finish": "Medžiagos ir apdaila",
     "lamping & certification": "Apšvietimas ir sertifikavimas",
     "lead time": "Vykdymo laikas",
