@@ -40,7 +40,7 @@ export function ProductGallery({ images, name }: Props) {
                 src={src}
                 alt={i === 0 ? name : ""}
                 draggable={false}
-                className={i === 0 ? "max-h-[86%] max-w-[70%] object-contain" : "size-full object-cover"}
+                className="size-full object-cover"
               />
             ) : null}
           </figure>
