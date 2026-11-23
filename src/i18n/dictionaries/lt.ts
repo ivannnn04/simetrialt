@@ -718,6 +718,8 @@ export const lt: Dictionary = {
     addToCart: "Įdėti į krepšelį",
     added: "Įdėta į krepšelį",
     inquire: "Užklausti",
+    readMore: "Skaityti daugiau",
+    readLess: "Rodyti mažiau",
     inStock: "Sandėlyje – galima įsigyti iš karto",
     stockQty: (n: number) => `${n} vnt.`,
     related: "Susiję produktai",

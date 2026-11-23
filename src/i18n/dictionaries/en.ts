@@ -561,6 +561,8 @@ export const en = {
     addToCart: "Add to cart",
     added: "Added to cart",
     inquire: "Inquire",
+    readMore: "Read more",
+    readLess: "Show less",
     inStock: "In stock — available immediately",
     stockQty: (n: number) => `${n} pcs`,
     related: "Related Products",

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "@/components/ui/Link";
 import { cn } from "@/lib/cn";
 import { useT } from "@/i18n/client";
@@ -21,6 +21,41 @@ function PlusIcon({ className }: { className?: string }) {
     <svg viewBox="0 0 24 24" fill="none" className={cn("size-6", className)} aria-hidden>
       <path d="M6 12h12M12 6v12" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" />
     </svg>
+  );
+}
+
+/**
+ * Product description folded to a few lines with an underlined "Read more", so the options,
+ * quantity and buttons stay on the first screen. The toggle only appears when the text is longer.
+ */
+function Description({ text, more, less }: { text: string; more: string; less: string }) {
+  const [open, setOpen] = useState(false);
+  const [long, setLong] = useState(false);
+  const ref = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (el) setLong(el.scrollHeight > el.clientHeight + 2);
+  }, [text]);
+  if (!text) return null;
+  return (
+    <div className="flex max-w-[448px] flex-col items-start gap-2">
+      <p
+        ref={ref}
+        className={cn("whitespace-pre-line text-[16px] leading-[1.3] tracking-[-0.04em] text-[#2b2b2b]", !open && "line-clamp-4")}
+      >
+        {text}
+      </p>
+      {(long || open) && (
+        <button
+          type="button"
+          onClick={() => setOpen((o) => !o)}
+          aria-expanded={open}
+          className="text-[14px] leading-[1.3] tracking-[-0.04em] text-black underline underline-offset-4 transition-colors hover:text-secondary"
+        >
+          {open ? less : more}
+        </button>
+      )}
+    </div>
   );
 }
 
@@ -90,7 +125,7 @@ export function ProductInfo({ product, variant, onSelect }: Props) {
                 </p>
               )}
             </div>
-            <p className="max-w-[448px] whitespace-pre-line text-[16px] leading-[1.3] tracking-[-0.04em] text-[#2b2b2b]">{variant.description}</p>
+            <Description key={variant.id} text={variant.description} more={p.readMore} less={p.readLess} />
           </div>
 
           {product.axes.length > 0 && (
