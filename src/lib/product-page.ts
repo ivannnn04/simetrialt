@@ -198,7 +198,12 @@ export async function loadProduct(slug: string): Promise<ProductView | null> {
       const current = variants.find((v) => v.id === product.id) ?? variants[0];
       const axisKeys = sortAxes(Array.from(new Set(variants.flatMap((v) => Object.keys(v.attrs)))));
       const axes = axisKeys
-        .map((key) => ({ key, values: Array.from(new Set(variants.map((v) => v.attrs[key]).filter(Boolean))) }))
+        // grade-like axes (fabric category A–F) read best in order; the rest keep the catalogue order
+        .map((key) => {
+          const values = Array.from(new Set(variants.map((v) => v.attrs[key]).filter(Boolean)));
+          if (key === "Fabric category") values.sort((a, b) => a.localeCompare(b));
+          return { key, values };
+        })
         .filter((a) => a.values.length > 1 || variants.length === 1);
       const related = await db.product.findMany({
         where: { published: true, id: { notIn: siblings.map((s) => s.id) }, ...(product.categoryId ? { categoryId: product.categoryId } : {}) },
