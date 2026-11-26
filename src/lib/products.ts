@@ -10,7 +10,8 @@ export function toCard(p: ProductWithRelations): ProductCardData {
   const onSale = p.salePriceCents != null && p.salePriceCents < p.priceCents;
   return {
     id: p.id,
-    name: p.name,
+    // a variant ("Campus – Chair, upholstered seat, …") shows its product name; the options are on the product page
+    name: p.groupKey ? deriveVariant(p).baseName || p.name : p.name,
     category: p.typology || (p.category?.name ?? ""),
     price: formatPrice(p.priceCents, p.currency),
     salePrice: onSale ? formatPrice(p.salePriceCents!, p.currency) : null,
