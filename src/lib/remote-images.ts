@@ -3,6 +3,8 @@ import sharp from "sharp";
 import { db } from "@/lib/db";
 import { saveImage } from "@/lib/uploads";
 
+sharp.cache(false);
+
 /** Stored copies of web photos, shared by every product that uses the same source (see the catalogue import). */
 export const imageCacheKey = (src: string) => `imgcache:${createHash("sha1").update(src).digest("hex")}`;
 
@@ -19,7 +21,8 @@ export async function storeRemoteImage(src: string): Promise<string> {
   if (hit) return hit.value;
   const res = await fetch(src, { redirect: "follow", headers: { "user-agent": "Mozilla/5.0 (compatible; SimetriaImport/1.0)" } });
   if (!res.ok) throw new Error(`nuotraukos atsisiųsti nepavyko (${res.status})`);
-  const buf = await sharp(Buffer.from(await res.arrayBuffer()))
+  // supplier "large" photos can be 50 MP originals: decode them shrunk and one pass at a time to stay within the function's memory
+  const buf = await sharp(Buffer.from(await res.arrayBuffer()), { sequentialRead: true, limitInputPixels: 400_000_000 })
     .rotate()
     .flatten({ background: "#ffffff" })
     .resize({ width: 1600, height: 1600, fit: "inside", withoutEnlargement: true })

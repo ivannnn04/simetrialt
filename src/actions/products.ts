@@ -200,8 +200,8 @@ export async function storeExternalPhotos(): Promise<{ stored: number; failed: s
   const failed: string[] = [];
   let stored = 0;
   const skip = new Set<string>();
-  while (Date.now() - started < 40_000) {
-    const batch = (await externalPhotoUrls(12 + skip.size)).filter((u) => !skip.has(u)).slice(0, 6);
+  while (Date.now() - started < 30_000) {
+    const batch = (await externalPhotoUrls(12 + skip.size)).filter((u) => !skip.has(u)).slice(0, 3);
     if (!batch.length) break;
     await Promise.all(
       batch.map(async (src) => {
