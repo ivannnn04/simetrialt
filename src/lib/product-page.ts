@@ -5,6 +5,7 @@ import { PLACEHOLDER_IMAGE, PRODUCT_PLACEHOLDER_IMAGE } from "@/lib/placeholder"
 import { SAMPLE_CATALOGUE, sampleToCard, type SampleProduct } from "@/data/sample-catalogue";
 import type { ProductCardData } from "@/components/catalogue/ProductCard";
 import { attrsOf, deriveVariant, sortAxes } from "@/lib/variants";
+import { swatchesFor, type SwatchGroup } from "@/lib/swatches";
 
 export type ProductVariant = {
   /** product id of this variant (each variant is its own SKU-level product) */
@@ -25,7 +26,7 @@ export type ProductVariant = {
   inStock?: boolean;
   stockQty?: number | null;
 };
-export type ProductDetail = { title: string; body: string };
+export type ProductDetail = { title: string; body: string; swatches?: SwatchGroup[] };
 
 /** Everything the product page (Figma 4217:46868) renders, from the database or the sample catalogue. */
 export type ProductView = {
@@ -209,6 +210,8 @@ export async function loadProduct(slug: string): Promise<ProductView | null> {
       const seen = new Set<string>();
       const relatedCards = related.filter((r) => { const k = r.groupKey ?? r.id; if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 6);
       const onSale = product.salePriceCents != null && product.salePriceCents < product.priceCents;
+      // brand colour / material card (powder coats, woods, leathers…) for this product
+      const swatches = await swatchesFor(product.brand, groupKey).catch(() => []);
       const minPrice = Math.min(...variants.map((v) => v.priceCents));
       const samePrice = variants.every((v) => v.priceCents === minPrice);
       return {
@@ -225,7 +228,7 @@ export async function loadProduct(slug: string): Promise<ProductView | null> {
         variants,
         axes,
         materials: uniq([product.material ?? ""]),
-        details: current.details.length ? current.details : DETAILS,
+        details: [...(current.details.length ? current.details : DETAILS), ...(swatches.length ? [{ title: "Colours & materials", body: "", swatches }] : [])],
         related: relatedCards.length ? relatedCards.map(toCard) : SAMPLE_CATALOGUE.slice(0, 6).map(sampleToCard),
       };
     } catch (e) {

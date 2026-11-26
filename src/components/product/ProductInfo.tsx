@@ -7,6 +7,7 @@ import { useT } from "@/i18n/client";
 import { term } from "@/i18n/dictionaries";
 import { SaveButton } from "@/components/catalogue/SaveButton";
 import type { ProductVariant, ProductView } from "@/lib/product-page";
+import type { SwatchGroup } from "@/lib/swatches";
 
 function MinusIcon({ className }: { className?: string }) {
   return (
@@ -59,6 +60,39 @@ function Description({ text, more, less }: { text: string; more: string; less: s
   );
 }
 
+/** Colour / material card: round swatches with name and code, or plain chips for text-only options. */
+function SwatchList({ groups }: { groups: SwatchGroup[] }) {
+  return (
+    <div className="flex flex-col gap-5 pb-5 pt-1">
+      {groups.map((g) => (
+        <div key={g.title} className="flex flex-col gap-2">
+          <p className="text-[12px] font-medium uppercase tracking-[0.02em] text-[#2b2b2b]">{g.title}</p>
+          {g.note && <p className="text-[12px] leading-[1.35] tracking-[-0.02em] text-secondary">{g.note}</p>}
+          <div className="flex flex-wrap gap-x-3 gap-y-3">
+            {g.items.map((i, n) =>
+              i.image ? (
+                <figure key={n} className="flex w-[64px] flex-col items-center gap-1 text-center" title={[i.code, i.label, i.note].filter(Boolean).join(" · ")}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={i.image} alt={i.label} loading="lazy" className="size-11 rounded-full border border-[#e2e2e2] object-cover" />
+                  <figcaption className="text-[11px] leading-[1.2] tracking-[-0.02em] text-[#2b2b2b]">
+                    {i.label}
+                    {i.code && <span className="block text-secondary">{i.code}</span>}
+                  </figcaption>
+                </figure>
+              ) : (
+                <span key={n} className="border border-[#e2e2e2] px-2 py-1 text-[12px] leading-[1.2] tracking-[-0.02em] text-[#2b2b2b]">
+                  {i.label}
+                  {i.code && <span className="text-secondary"> · {i.code}</span>}
+                </span>
+              )
+            )}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 type Props = {
   product: ProductView;
   /** the variant currently shown (photos, price, SKU, details follow it) */
@@ -75,7 +109,9 @@ export function ProductInfo({ product, variant, onSelect }: Props) {
   const [added, setAdded] = useState(false);
 
   const price = variant.price;
-  const details = variant.details.length ? variant.details : product.details;
+  // the variant's own details (dimensions, materials…) plus the brand's colour / material card
+  const swatchRows = product.details.filter((d) => d.swatches?.length);
+  const details = [...(variant.details.length ? variant.details : product.details.filter((d) => !d.swatches)), ...swatchRows];
   /** photo swatches only make sense when the variants actually have different photos */
   const distinctPhotos = new Set(product.variants.map((v) => v.image ?? "")).size > 1;
   /** a swatch shows the photo of the variant that has this value (keeping the other choices where possible) */
@@ -252,7 +288,11 @@ export function ProductInfo({ product, variant, onSelect }: Props) {
                 style={{ gridTemplateRows: open ? "1fr" : "0fr" }}
               >
                 <div className="overflow-hidden">
-                  <p className="max-w-[351px] whitespace-pre-line pb-4 text-[14px] leading-[1.3] tracking-[-0.04em] text-[#2b2b2b]">{d.body}</p>
+                  {d.swatches ? (
+                    <SwatchList groups={d.swatches} />
+                  ) : (
+                    <p className="max-w-[351px] whitespace-pre-line pb-4 text-[14px] leading-[1.3] tracking-[-0.04em] text-[#2b2b2b]">{d.body}</p>
+                  )}
                 </div>
               </div>
             </div>
