@@ -47,21 +47,16 @@ export type ProductView = {
   axes: { key: string; values: string[] }[];
   materials: string[];
   details: ProductDetail[];
+  /** colour / material choices of the brand (frame colour, fabric…), each limited to the variants that offer it */
+  choices?: SwatchGroup[];
   related: ProductCardData[];
 };
 
 export const DESCRIPTION =
   "A hand-blown glass pendant with a softly diffused silhouette, designed to anchor a dining or reception area without overwhelming it. Suited to both residential and hospitality specification.";
 
-const LOREM =
-  "Lorem ipsum dolor sit amet consectetur. Orci porttitor nisl lectus nunc est egestas volutpat mauris. Risus erat sagittis tempor pellentesque porttitor tincidunt risus. Sagittis.";
-
-const DETAILS: ProductDetail[] = [
-  { title: "Dimensions", body: LOREM },
-  { title: "Materials & finish", body: LOREM },
-  { title: "Lamping & certification", body: LOREM },
-  { title: "Lead time", body: LOREM },
-];
+/** demo products (no database row) have no accordion rows: no placeholder text on the site */
+const DETAILS: ProductDetail[] = [];
 
 const uniq = (xs: string[]) => Array.from(new Set(xs)).filter(Boolean);
 
@@ -187,7 +182,7 @@ export async function loadProduct(slug: string): Promise<ProductView | null> {
           oldPrice: onSale ? price(v.priceCents) : undefined,
           priceCents: onSale ? v.salePriceCents! : v.priceCents,
           attrs,
-          description: split.description || DESCRIPTION,
+          description: split.description,
           details: split.details,
           material: v.material ?? "",
           inStock: v.inStock,
@@ -216,7 +211,9 @@ export async function loadProduct(slug: string): Promise<ProductView | null> {
       const relatedCards = related.filter((r) => { const k = r.groupKey ?? r.id; if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 6);
       const onSale = product.salePriceCents != null && product.salePriceCents < product.priceCents;
       // brand colour / material card (powder coats, woods, leathers…) for this product
-      const swatches = await swatchesFor(product.brand, groupKey).catch(() => []);
+      const allSwatches = await swatchesFor(product.brand, groupKey, variants.map((v) => v.sku ?? "")).catch(() => []);
+      const swatches = allSwatches.filter((g) => !g.choose);
+      const choices = allSwatches.filter((g) => g.choose);
       const minPrice = Math.min(...variants.map((v) => v.priceCents));
       const samePrice = variants.every((v) => v.priceCents === minPrice);
       return {
@@ -233,7 +230,8 @@ export async function loadProduct(slug: string): Promise<ProductView | null> {
         variants,
         axes,
         materials: uniq([product.material ?? ""]),
-        details: [...(current.details.length ? current.details : DETAILS), ...(swatches.length ? [{ title: "Colours & materials", body: "", swatches }] : [])],
+        details: [...current.details, ...(swatches.length ? [{ title: "Colours & materials", body: "", swatches }] : [])],
+        choices,
         related: relatedCards.length ? relatedCards.map(toCard) : SAMPLE_CATALOGUE.slice(0, 6).map(sampleToCard),
       };
     } catch (e) {

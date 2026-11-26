@@ -17,9 +17,13 @@ export function ProductDetails({ product, crumbs, staff = false }: { product: Pr
 
   const select = (axis: string, value: string) => {
     // prefer the variant that keeps every other current choice; otherwise the first with this value
-    const wanted = { ...variant.attrs, [axis]: value };
-    const exact = product.variants.find((v) => Object.entries(wanted).every(([k, val]) => v.attrs[k] === val));
-    const next = exact ?? product.variants.find((v) => v.attrs[axis] === value);
+    // the earlier selector rows weigh most (Model before Version before Frame…)
+    const keys = product.axes.map((a) => a.key);
+    const score = (v: (typeof product.variants)[number]) =>
+      keys.reduce((n, k, i) => n + (k !== axis && v.attrs[k] === variant.attrs[k] ? 2 ** (keys.length - i) : 0), 0);
+    const next = product.variants
+      .filter((v) => v.attrs[axis] === value)
+      .reduce<(typeof product.variants)[number] | undefined>((best, v) => (!best || score(v) > score(best) ? v : best), undefined);
     if (!next || next.id === variant.id) return;
     setSelectedId(next.id);
     if (typeof window !== "undefined" && !/^sample-/.test(next.slug)) window.history.replaceState(null, "", `/catalogue/${next.slug}`);

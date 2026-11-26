@@ -13,15 +13,19 @@ import { slugify } from "@/lib/slug";
  */
 
 export type SwatchItem = { label: string; code?: string; image?: string; note?: string };
-export type SwatchGroup = { title: string; note?: string; items: SwatchItem[] };
+/**
+ * `choose`: the buyer picks one item (shown as a selector, sent with the inquiry) instead of an info card.
+ * `skus`: only these variants offer the group (e.g. frame colours only on powder-coated frames); none = every variant.
+ */
+export type SwatchGroup = { title: string; note?: string; items: SwatchItem[]; choose?: boolean; skus?: string[] };
 
 type StoredItem = { label: string; code?: string; img?: number; note?: string };
-type StoredGroup = { title: string; note?: string; appliesTo?: string[] | null; items: StoredItem[] };
+type StoredGroup = { title: string; note?: string; appliesTo?: string[] | null; items: StoredItem[]; choose?: boolean; skus?: string[] };
 
 export const swatchKey = (brand: string) => `swatches:${slugify(brand)}`;
 export const swatchImageKey = (brandSlug: string, n: number) => `swatchimg:${brandSlug}:${n}`;
 
-export async function swatchesFor(brand: string | null | undefined, groupKey: string): Promise<SwatchGroup[]> {
+export async function swatchesFor(brand: string | null | undefined, groupKey: string, skus: string[] = []): Promise<SwatchGroup[]> {
   if (!brand) return [];
   const row = await db.setting.findUnique({ where: { key: swatchKey(brand) } });
   if (!row) return [];
@@ -38,6 +42,9 @@ export async function swatchesFor(brand: string | null | undefined, groupKey: st
     .map((g) => ({
       title: g.title,
       note: g.note,
+      choose: g.choose,
+      // only this product's variants travel to the page
+      skus: g.skus ? g.skus.filter((s) => skus.includes(s)) : undefined,
       items: g.items.map((i) => ({
         label: i.label,
         code: i.code,
@@ -45,5 +52,5 @@ export async function swatchesFor(brand: string | null | undefined, groupKey: st
         image: typeof i.img === "number" ? `/api/swatches/${brandSlug}/${i.img}${v}` : undefined,
       })),
     }))
-    .filter((g) => g.items.length > 0);
+    .filter((g) => g.items.length > 0 && (!g.skus || g.skus.length > 0));
 }
