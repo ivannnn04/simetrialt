@@ -200,8 +200,12 @@ export async function loadProduct(slug: string): Promise<ProductView | null> {
           // upholstery price grades: customer's fabric, the fabric categories from cheapest, then leather A–D
           if (key === "Covering") {
             const rank = (v: string) => {
-              const i = ["COM", "Basic", "Media/Extra", "Star", "Top", "Special", "Vip"].findIndex((g) => v.includes(g));
-              return /^Leather/i.test(v) ? 100 + v.charCodeAt(v.length - 1) : i < 0 ? 50 : i;
+              const leather = /^Leather/i.test(v) ? 100 : 0;
+              const group = v.match(/price group (\d+)/i);
+              if (group) return leather + 1 + Number(group[1]); // Linteloo: price groups 1–9 (fabric), 11–15 (leather)
+              if (/COM/.test(v)) return leather;
+              const i = ["Basic", "Media/Extra", "Star", "Top", "Special", "Vip"].findIndex((g) => v.includes(g));
+              return leather ? leather + v.charCodeAt(v.length - 1) : i < 0 ? 50 : i + 1;
             };
             values.sort((a, b) => rank(a) - rank(b));
           }
