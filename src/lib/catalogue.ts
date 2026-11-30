@@ -1,6 +1,6 @@
 import { deriveVariant } from "@/lib/variants";
 import type { Prisma } from "@prisma/client";
-import { db, tryDb } from "@/lib/db";
+import { db } from "@/lib/db";
 import { groupCards } from "@/lib/products";
 import type { FilterGroup } from "@/components/catalogue/Filters";
 import type { ProductCardData } from "@/components/catalogue/ProductCard";
@@ -33,6 +33,23 @@ export type CatalogueResult = {
  * Reads the filter / sort / page search params and loads one page of products, either from the
  * database or (while it has no published products) from the static sample catalogue.
  */
+/**
+ * Published products, asked of the database directly (not through tryDb): a slow answer must not
+ * switch the catalogue to the sample data, which would show "no products" for real brands.
+ * Retries twice; if the database still fails, the error page offers to try again.
+ */
+async function countPublished(): Promise<number> {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await db.product.count({ where: { published: true } });
+    } catch (e) {
+      if (!process.env.DATABASE_URL) return 0; // no database configured: sample catalogue
+      if (attempt >= 2) throw e;
+      await new Promise((r) => setTimeout(r, 400 * (attempt + 1)));
+    }
+  }
+}
+
 export async function loadCatalogue(sp: Search, opts: { saleOnly?: boolean; perPage?: number } = {}): Promise<CatalogueResult> {
   const perPage = opts.perPage ?? 8; // 3 + 2 + 3 cards per page (Figma outlet grid)
   const category = list(sp.category);
@@ -62,7 +79,7 @@ export async function loadCatalogue(sp: Search, opts: { saleOnly?: boolean; perP
     ...(min || max ? { priceCents: { ...(min ? { gte: min * 100 } : {}), ...(max ? { lte: max * 100 } : {}) } } : {}),
   };
 
-  const hasProducts = ((await tryDb("catalogue", () => db.product.count({ where: { published: true } }))) ?? 0) > 0;
+  const hasProducts = (await countPublished()) > 0;
 
   let groups: FilterGroup[] = [];
   let cards: ProductCardData[] = [];

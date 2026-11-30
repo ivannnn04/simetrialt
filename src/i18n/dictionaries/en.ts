@@ -344,6 +344,8 @@ export const en = {
     max: "€ Max",
     reset: "Reset all filters",
     empty: "No products match these filters.",
+    loadError: "The catalogue could not be loaded just now. Please try again.",
+    retry: "Try again",
     off: (n: number) => `${n}% off`,
     options: (n: number) => `${n} options`,
     inStock: "In stock",

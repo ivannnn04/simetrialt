@@ -562,6 +562,8 @@ export const lt: Dictionary = {
     max: "€ Maksimalus",
     reset: "Atstatyti visus filtrus",
     empty: "Pagal šiuos filtrus produktų nerasta.",
+    loadError: "Katalogo šiuo metu nepavyko įkelti. Bandykite dar kartą.",
+    retry: "Bandyti dar kartą",
     off: (n: number) => `-${n}%`,
     options: (n: number) => `${n} variantai`,
     inStock: "Sandėlyje",
