@@ -1,7 +1,7 @@
 import { db, tryDb } from "@/lib/db";
 import { formatPrice } from "@/lib/slug";
 import { SAMPLE_PRODUCTS, toCard } from "@/lib/products";
-import { PLACEHOLDER_IMAGE, PRODUCT_PLACEHOLDER_IMAGE } from "@/lib/placeholder";
+import { NO_PHOTO_IMAGE, PLACEHOLDER_IMAGE, PRODUCT_PLACEHOLDER_IMAGE } from "@/lib/placeholder";
 import { SAMPLE_CATALOGUE, sampleToCard, type SampleProduct } from "@/data/sample-catalogue";
 import type { ProductCardData } from "@/components/catalogue/ProductCard";
 import { attrsOf, deriveVariant, sortAxes } from "@/lib/variants";
@@ -177,7 +177,7 @@ export async function loadProduct(slug: string): Promise<ProductView | null> {
           sku: v.sku,
           label: v.variantLabel || Object.values(attrs).join(", ") || v.name,
           image: imgs[0] ?? null,
-          images: imgs.length ? imgs : defaultImages(),
+          images: imgs.length ? imgs : [NO_PHOTO_IMAGE],
           price: onSale ? price(v.salePriceCents!) : price(v.priceCents),
           oldPrice: onSale ? price(v.priceCents) : undefined,
           priceCents: onSale ? v.salePriceCents! : v.priceCents,

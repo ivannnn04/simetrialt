@@ -6,7 +6,7 @@ import { term } from "@/i18n/dictionaries";
 import { cn } from "@/lib/cn";
 import { SaveButton } from "@/components/catalogue/SaveButton";
 import { toSavedProduct } from "@/lib/albums-store";
-import { PLACEHOLDER_IMAGE, PRODUCT_PLACEHOLDER_IMAGE } from "@/lib/placeholder";
+import { NO_PHOTO_IMAGE } from "@/lib/placeholder";
 
 export type ProductCardData = {
   id: string;
@@ -41,9 +41,9 @@ type Props = {
 export function ProductCard({ product, className, imageClassName, compact = false }: Props) {
   const t = useT();
   const onSale = Boolean(product.salePrice);
-  const image = product.image ?? PRODUCT_PLACEHOLDER_IMAGE;
-  // hover: the second photo fills the card; with a single photo that same photo is used
-  const hoverImage = product.hoverImage ?? product.image ?? PLACEHOLDER_IMAGE;
+  const image = product.image ?? NO_PHOTO_IMAGE;
+  // hover: the second photo fills the card; with a single photo that same photo is used; no photo: no hover photo
+  const hoverImage = product.hoverImage ?? product.image ?? null;
   return (
     <div
       className={cn(

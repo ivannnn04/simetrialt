@@ -18,3 +18,6 @@ export const photoSrc = (src: string): string => src;
 const PRODUCT_DEFAULT = "https://lampandlight.com/cdn/shop/files/3601411_dicut_on1.png?v=1783151132";
 const productEnv = process.env.NEXT_PUBLIC_PRODUCT_PLACEHOLDER_IMAGE;
 export const PRODUCT_PLACEHOLDER_IMAGE: string | null = productEnv === undefined ? PRODUCT_DEFAULT : productEnv || null;
+
+/** Real catalogue products that have no photo yet: a neutral "photo coming soon" image instead of a stand-in product photo. */
+export const NO_PHOTO_IMAGE = "/no-photo.svg";
