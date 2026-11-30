@@ -42,7 +42,8 @@ export function ProductCard({ product, className, imageClassName, compact = fals
   const t = useT();
   const onSale = Boolean(product.salePrice);
   const image = product.image ?? PRODUCT_PLACEHOLDER_IMAGE;
-  const hoverImage = product.hoverImage ?? PLACEHOLDER_IMAGE;
+  // a second photo fades in on hover; with a single photo that photo zooms in slightly instead
+  const hoverImage = product.hoverImage ?? (product.image ? null : PLACEHOLDER_IMAGE);
   return (
     <div
       className={cn(
@@ -57,7 +58,11 @@ export function ProductCard({ product, className, imageClassName, compact = fals
         <img
           src={image}
           alt=""
-          className={cn("pointer-events-none absolute inset-0 m-auto max-h-[62%] max-w-[85%] object-contain", imageClassName)}
+          className={cn(
+            "pointer-events-none absolute inset-0 m-auto max-h-[62%] max-w-[85%] object-contain",
+            !hoverImage && "transition-transform duration-500 ease-out group-hover:scale-[1.08]",
+            imageClassName
+          )}
         />
       )}
       {/* Hover: the second (lifestyle) photo fades in over the card and the copy turns white */}
@@ -88,7 +93,7 @@ export function ProductCard({ product, className, imageClassName, compact = fals
             </span>
           ) : null}
         </div>
-        <SaveButton productId={product.id} product={toSavedProduct(product)} saved={product.saved} className="pointer-events-auto" />
+        <SaveButton productId={product.id} product={toSavedProduct(product)} saved={product.saved} dark={!hoverImage} className="pointer-events-auto" />
       </div>
       <div className="pointer-events-none relative flex items-center justify-between gap-3">
         <span className="flex items-center gap-1.5">
