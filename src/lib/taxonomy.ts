@@ -8,15 +8,18 @@ export const SITE_CATEGORIES = ["Furniture", "Lighting", "Decor (Accessories)"] 
 export type SiteCategory = (typeof SITE_CATEGORIES)[number];
 
 export const TYPOLOGIES: Record<SiteCategory, string[]> = {
-  Furniture: ["Sofas", "Armchairs", "Coffee tables", "Shelving", "Sideboards", "Dining tables", "Chairs", "Bar stools", "Desks", "Office chairs", "Beds"],
-  Lighting: ["Pendant Lights", "Ceiling Lights", "Wall Lights", "Table Lights", "Floor Lamps", "Recessed Lights", "Spotlights", "Systems", "Profile", "Rechargeable lights", "Bollards"],
+  Furniture: ["Sofas", "Armchairs", "Coffee tables", "Shelving", "Sideboards", "Dining tables", "Chairs", "Bar stools", "Desks", "Office chairs", "Beds", "Poufs", "Benches", "Accessories"],
+  Lighting: ["Pendant Lights", "Ceiling Lights", "Wall Lights", "Table Lights", "Floor Lamps", "Recessed Lights", "Spotlights", "Systems", "Profile", "Rechargeable lights", "Bollards", "Outdoor lights", "Accessories"],
   "Decor (Accessories)": ["Mirrors", "Rugs", "Vases & objects", "Textiles", "Wall art"],
 };
 
 /** keyword → typology. Specific rules are tried on every field before the generic ones (marked). */
 const RULES: [RegExp, SiteCategory, string, boolean?][] = [
   [/office chair|task chair|swivel chair/i, "Furniture", "Office chairs"],
+  [/connector|installation kit|suspension kit|\bdriver|\bbulb|led module|lighting module|canopy|transformer|gel box|lamp accessor|light accessor/i, "Lighting", "Accessories"],
   [/bar stool|counter stool|stool/i, "Furniture", "Bar stools"],
+  [/\bpouf/i, "Furniture", "Poufs"],
+  [/\bbench/i, "Furniture", "Benches"],
   [/sofa|couch|settee|chaise|daybed/i, "Furniture", "Sofas"],
   [/armchair|lounge chair|wing chair|easy chair|recliner/i, "Furniture", "Armchairs"],
   [/\bchair/i, "Furniture", "Chairs", true],
@@ -36,6 +39,7 @@ const RULES: [RegExp, SiteCategory, string, boolean?][] = [
   [/spotlight|track light/i, "Lighting", "Spotlights"],
   [/bollard|path light|garden light/i, "Lighting", "Bollards"],
   [/rechargeable|portable (lamp|light)|battery/i, "Lighting", "Rechargeable lights"],
+  [/outdoor (lamp|light)/i, "Lighting", "Outdoor lights"],
   [/profile|led strip/i, "Lighting", "Profile"],
   [/lamp|light|luminaire|lighting/i, "Lighting", "Pendant Lights", true],
   [/mirror/i, "Decor (Accessories)", "Mirrors"],
@@ -58,7 +62,11 @@ export function classify(input: { section?: string; type?: string; name?: string
       }
     }
   }
-  return { category: "Furniture", typology: input.type?.trim() || input.section?.trim() || "" };
+  // unknown: keep the supplier's type only when it is a short type name; a chapter title glued to a
+  // product name ("for Sypha / More Quick Connectors System for Sypha") would become a filter of its own
+  const own = (input.type?.trim() || input.section?.trim() || "").replace(/\s+/g, " ");
+  const short = own && own.split(" ").length <= 3 && !/[/–|]|\d/.test(own);
+  return { category: "Furniture", typology: short ? own : "Accessories" };
 }
 
 export const SITE_CATEGORY_RE = /^(furniture|lighting|decor(\s*\(accessories\))?)$/i;
