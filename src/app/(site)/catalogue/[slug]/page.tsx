@@ -5,7 +5,8 @@ import { Breadcrumbs } from "@/components/site/Breadcrumbs";
 import { ProductLine } from "@/components/home/HomeSections";
 import { ProductDetails } from "@/components/product/ProductDetails";
 import { DESCRIPTION, loadProduct } from "@/lib/product-page";
-import { getT } from "@/i18n/server";
+import { getLocale, getT } from "@/i18n/server";
+import { localizeProduct } from "@/lib/translations";
 import { currentUser } from "@/lib/auth";
 import { term } from "@/i18n/dictionaries";
 
@@ -21,11 +22,11 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 
 // Figma "Product page" (node 4217:46868)
 export default async function ProductPage({ params }: Params) {
-  const [{ slug }, t, staff] = await Promise.all([params, getT(), currentUser()]);
+  const [{ slug }, t, staff, locale] = await Promise.all([params, getT(), currentUser(), getLocale()]);
   const loaded = await loadProduct(slug);
   if (!loaded) notFound();
-  // The placeholder description follows the locale until products carry their own translations.
-  const product = loaded.description === DESCRIPTION ? { ...loaded, description: t.product.description } : loaded;
+  // demo products follow the dictionary; catalogue products use their stored translations
+  const product = loaded.description === DESCRIPTION ? { ...loaded, description: t.product.description } : await localizeProduct(loaded, locale);
 
   const crumbs = [
     { label: t.product.home, href: "/" },
@@ -37,8 +38,9 @@ export default async function ProductPage({ params }: Params) {
       ? [
           {
             label: term(t, product.typology),
+            // the filter works on the stored (English) typology
             href: product.category
-              ? `/catalogue?category=${encodeURIComponent(product.category.slug)}&typology=${encodeURIComponent(product.typology)}`
+              ? `/catalogue?category=${encodeURIComponent(product.category.slug)}&typology=${encodeURIComponent(loaded.typology ?? product.typology)}`
               : undefined,
           },
         ]
