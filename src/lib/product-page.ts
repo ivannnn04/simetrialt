@@ -197,6 +197,14 @@ export async function loadProduct(slug: string): Promise<ProductView | null> {
         .map((key) => {
           const values = Array.from(new Set(variants.map((v) => v.attrs[key]).filter(Boolean)));
           if (key === "Fabric category") values.sort((a, b) => a.localeCompare(b));
+          // upholstery price grades: customer's fabric, the fabric categories from cheapest, then leather A–D
+          if (key === "Covering") {
+            const rank = (v: string) => {
+              const i = ["COM", "Basic", "Media/Extra", "Star", "Top", "Special", "Vip"].findIndex((g) => v.includes(g));
+              return /^Leather/i.test(v) ? 100 + v.charCodeAt(v.length - 1) : i < 0 ? 50 : i;
+            };
+            values.sort((a, b) => rank(a) - rank(b));
+          }
           return { key, values };
         })
         .filter((a) => a.values.length > 1 || variants.length === 1);
