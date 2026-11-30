@@ -18,8 +18,6 @@ type Props = {
   product: SavedProduct;
   className?: string;
   light?: boolean;
-  /** stays black on hover (the card has no hover photo behind the heart) */
-  dark?: boolean;
   /** force the filled ("saved") heart, e.g. inside an album where every product is saved */
   saved?: boolean;
 };
@@ -33,7 +31,7 @@ const PANEL_WIDTH_SMALL = 340; // below lg
  * 4217:47427). Albums belong to a customer account: a visitor who is not signed in gets the
  * "You are not signed in" dialog instead of the panel.
  */
-export function SaveButton({ productId, product, className, light, dark, saved: forced }: Props) {
+export function SaveButton({ productId, product, className, light, saved: forced }: Props) {
   const albums = useAlbums();
   const account = useAccount();
   const [prompt, setPrompt] = useState(false);
@@ -127,7 +125,7 @@ export function SaveButton({ productId, product, className, light, dark, saved: 
         }}
         className={cn(
           "flex size-6 items-center justify-center transition-colors duration-300",
-          light ? "text-white" : dark ? "text-black" : "text-black group-hover:text-white" // white over the card's hover photo
+          light ? "text-white" : "text-black group-hover:text-white" // white over the card's hover photo
         )}
       >
         {/* Figma saved state: solid heart in the ink colour */}
