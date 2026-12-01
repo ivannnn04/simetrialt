@@ -3,8 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "@/components/ui/Link";
 import { cn } from "@/lib/cn";
-import { useLocale, useT } from "@/i18n/client";
-import { AccessoryList, GroupedSelect, SplitSelect, controlHelp, factorValues, kelvinColour, pickVariant, splitAccessories } from "@/components/product/preview";
+import { useT } from "@/i18n/client";
+import { SplitSelect, factorValues } from "@/components/product/option-split";
 import { term } from "@/i18n/dictionaries";
 import { SaveButton } from "@/components/catalogue/SaveButton";
 import type { ProductVariant, ProductView } from "@/lib/product-page";
@@ -99,18 +99,11 @@ type Props = {
   /** the variant currently shown (photos, price, SKU, details follow it) */
   variant: ProductVariant;
   onSelect: (axis: string, value: string) => void;
-  /** ?preview=1 — the option layout under review */
-  preview?: boolean;
 };
 
 /** Right column of the Figma "Product page" (node 4217:46881): title, price, options, quantity, actions, details. */
-export function ProductInfo({ product, variant, onSelect, preview = false }: Props) {
+export function ProductInfo({ product, variant, onSelect }: Props) {
   const t = useT();
-  const lt = useLocale() === "lt";
-  // preview: accessories listed in the description become checkboxes sent with the inquiry
-  const acc = preview ? splitAccessories(variant.description) : { text: variant.description, items: [] };
-  const [extras, setExtras] = useState<string[]>([]);
-  const toggleExtra = (name: string) => setExtras((x) => (x.includes(name) ? x.filter((n) => n !== name) : [...x, name]));
   const p = t.product;
   const [qty, setQty] = useState(1);
   const [openDetail, setOpenDetail] = useState<number | null>(0);
@@ -125,9 +118,6 @@ export function ProductInfo({ product, variant, onSelect, preview = false }: Pro
     return product.axes[index].values.filter((value) => have.has(value));
   };
   const rowValues = (index: number) => (valuesFor(index).length ? valuesFor(index) : product.axes[index].values);
-  /** preview: article-code options that all cost the same are not a real choice */
-  const sameOptionPrice = (index: number) =>
-    new Set(valuesFor(index).map((v) => pickVariant(product, variant, product.axes[index].key, v)?.priceCents)).size <= 1;
   // colour / material choices this variant offers (frame colour only on powder-coated frames, leather only in category F…)
   const choices = (product.choices ?? []).filter((g) => !g.skus || (variant.sku != null && g.skus.includes(variant.sku)));
   const [picked, setPicked] = useState<Record<string, string>>({});
@@ -140,7 +130,6 @@ export function ProductInfo({ product, variant, onSelect, preview = false }: Pro
   const inquiry = [
     `${product.name}${variant.label && product.variants.length > 1 ? ` – ${variant.label}` : ""}${variant.sku ? ` (${variant.sku})` : ""}`,
     pickedLine,
-    extras.length ? `${p.accessoriesLine}: ${extras.join("; ")}` : "",
   ]
     .filter(Boolean)
     .join(" · ");
@@ -158,9 +147,6 @@ export function ProductInfo({ product, variant, onSelect, preview = false }: Pro
 
   return (
     <div className="flex w-full flex-col gap-11 py-10">
-      {preview && (
-        <p className="self-start bg-[#fff1c2] px-3 py-1 text-[12px] font-medium tracking-[-0.02em] text-[#5c4a00]">{p.previewBadge}</p>
-      )}
       <div className="flex w-full flex-col gap-9">
         <div className="flex w-full flex-col gap-8">
           <div className="flex w-full flex-col gap-8">
@@ -199,7 +185,7 @@ export function ProductInfo({ product, variant, onSelect, preview = false }: Pro
                 </p>
               )}
             </div>
-            <Description key={variant.id} text={acc.text} more={p.readMore} less={p.readLess} />
+            <Description key={variant.id} text={variant.description} more={p.readMore} less={p.readLess} />
           </div>
 
           {product.axes.length > 0 && (
@@ -209,14 +195,12 @@ export function ProductInfo({ product, variant, onSelect, preview = false }: Pro
                 // base options): hidden instead of showing "—" and every value of the card
                 // …or only the "Standard" stand-in for variants without this option
                 (!variant.attrs[axis.key] && !valuesFor(index).length) ||
-                (axis.standard != null && valuesFor(index).every((v) => axis.values.indexOf(v) === axis.standard)) ||
-                // preview: technical article codes are not a choice (every variant stays reachable in the variants table)
-                (preview && axis.key === "Option" && sameOptionPrice(index)) ? null : (
+                (axis.standard != null && valuesFor(index).every((v) => axis.values.indexOf(v) === axis.standard)) ? null : (
                 <div key={axis.key} className="flex flex-col gap-3">
                   <p className="text-[16px] uppercase leading-[1.3] tracking-[-0.04em] text-[#2b2b2b]">
                     {term(t, axis.key)}: <span className="normal-case">{variant.attrs[axis.key] ?? "—"}</span>
                   </p>
-                  {preview && rowValues(index).length > 12 && factorValues(rowValues(index)) ? (
+                  {/^(model|version)$/i.test(axis.key) && rowValues(index).length > 20 && factorValues(rowValues(index)) ? (
                     // long combined names split into element / version / size / style rows
                     <SplitSelect
                       values={rowValues(index)}
@@ -229,19 +213,11 @@ export function ProductInfo({ product, variant, onSelect, preview = false }: Pro
                       }
                       standard={term(t, "Standard")}
                     />
-                  ) : preview && (valuesFor(index).length || axis.values.length) > 12 ? (
-                    <GroupedSelect
-                      values={valuesFor(index).length ? valuesFor(index) : axis.values}
-                      current={variant.attrs[axis.key]}
-                      onChange={(v) => onSelect(axis.key, v)}
-                      suffix={() => ""}
-                    />
                   ) : (
                   <div className="flex flex-wrap items-center gap-2">
                     {(valuesFor(index).length ? valuesFor(index) : axis.values).map((value) => {
                       const active = variant.attrs[axis.key] === value;
-                      const dot = axis.colours?.[axis.values.indexOf(value)] ?? (preview ? kelvinColour(value) : null);
-                      const long = preview && value.length > 48;
+                      const dot = axis.colours?.[axis.values.indexOf(value)] ?? null;
                       const swatch = axis.key === "Colour" && distinctPhotos ? swatchFor(axis.key, value) : null;
                       return swatch ? (
                         <button
@@ -265,7 +241,6 @@ export function ProductInfo({ product, variant, onSelect, preview = false }: Pro
                           key={value}
                           type="button"
                           aria-pressed={active}
-                          title={long || (preview && axis.key === "Option") ? value : undefined}
                           onClick={() => onSelect(axis.key, value)}
                           className={cn(
                             "flex items-center justify-center gap-2 border p-[10px] text-[14px] leading-none tracking-[-0.04em] transition-colors duration-300",
@@ -279,16 +254,11 @@ export function ProductInfo({ product, variant, onSelect, preview = false }: Pro
                               style={{ background: dot }}
                             />
                           )}
-                          {preview && axis.key === "Option"
-                            ? `${p.variantN} ${(valuesFor(index).length ? valuesFor(index) : axis.values).indexOf(value) + 1}`
-                            : long ? `${value.slice(0, 46).replace(/[\s,–-]+\S*$/, "")}…` : value}
+                          {value}
                         </button>
                       );
                     })}
                   </div>
-                  )}
-                  {preview && /control|dimming/i.test(axis.key) && variant.attrs[axis.key] && controlHelp(variant.attrs[axis.key], lt) && (
-                    <p className="text-[12px] leading-[1.35] tracking-[-0.02em] text-secondary">{controlHelp(variant.attrs[axis.key], lt)}</p>
                   )}
                 </div>
               ))}
@@ -354,8 +324,6 @@ export function ProductInfo({ product, variant, onSelect, preview = false }: Pro
               <p className="text-[12px] leading-[1.35] tracking-[-0.02em] text-secondary">{p.chooseHint}</p>
             </div>
           )}
-
-          {preview && <AccessoryList items={acc.items} picked={extras} onToggle={toggleExtra} title={p.accessories} hint={p.accessoriesHint} />}
 
 
           <div className="flex h-[45px] items-center gap-2">

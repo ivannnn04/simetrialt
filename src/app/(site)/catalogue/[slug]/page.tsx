@@ -12,7 +12,7 @@ import { term } from "@/i18n/dictionaries";
 
 export const dynamic = "force-dynamic";
 
-type Params = { params: Promise<{ slug: string }>; searchParams?: Promise<Record<string, string | string[] | undefined>> };
+type Params = { params: Promise<{ slug: string }> };
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const [{ slug }, t] = await Promise.all([params, getT()]);
@@ -21,10 +21,8 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 }
 
 // Figma "Product page" (node 4217:46868)
-export default async function ProductPage({ params, searchParams }: Params) {
-  const [{ slug }, t, staff, locale, sp] = await Promise.all([params, getT(), currentUser(), getLocale(), searchParams ?? Promise.resolve({} as Record<string, string | string[] | undefined>)]);
-  // ?preview=1: the new option layout under review (grouped long lists, price differences, variants table…)
-  const preview = sp.preview === "1";
+export default async function ProductPage({ params }: Params) {
+  const [{ slug }, t, staff, locale] = await Promise.all([params, getT(), currentUser(), getLocale()]);
   const loaded = await loadProduct(slug);
   if (!loaded) notFound();
   // demo products follow the dictionary; catalogue products use their stored translations
@@ -53,7 +51,7 @@ export default async function ProductPage({ params, searchParams }: Params) {
   return (
     <div className="flex w-full flex-col bg-cream pb-10 md:pb-[120px]">
       <SiteHeader variant="solid" />
-      <ProductDetails product={product} crumbs={<Breadcrumbs items={crumbs} highlight={crumbs.length > 3 ? crumbs.length - 2 : undefined} />} staff={Boolean(staff)} preview={preview} />
+      <ProductDetails product={product} crumbs={<Breadcrumbs items={crumbs} highlight={crumbs.length > 3 ? crumbs.length - 2 : undefined} />} staff={Boolean(staff)} />
 
       <ProductLine products={product.related} title={t.product.related} cta={null} className="pt-[120px]" />
     </div>
