@@ -6,6 +6,7 @@ import { SAMPLE_CATALOGUE, sampleToCard, type SampleProduct } from "@/data/sampl
 import type { ProductCardData } from "@/components/catalogue/ProductCard";
 import { attrsOf, deriveVariant, sortAxes } from "@/lib/variants";
 import { swatchesFor, type SwatchGroup } from "@/lib/swatches";
+import { colourChip, COLOUR_AXES } from "@/lib/colour-chip";
 
 export type ProductVariant = {
   /** product id of this variant (each variant is its own SKU-level product) */
@@ -44,7 +45,8 @@ export type ProductView = {
   /** this product and its siblings (same group); the product itself is always included */
   variants: ProductVariant[];
   /** selector rows, in display order, with the distinct values of each axis */
-  axes: { key: string; values: string[] }[];
+  /** `colours`: a CSS background per value (same order) for colour / finish options, null where none */
+  axes: { key: string; values: string[]; colours?: (string | null)[] }[];
   materials: string[];
   details: ProductDetail[];
   /** colour / material choices of the brand (frame colour, fabric…), each limited to the variants that offer it */
@@ -209,7 +211,9 @@ export async function loadProduct(slug: string): Promise<ProductView | null> {
             };
             values.sort((a, b) => rank(a) - rank(b));
           }
-          return { key, values };
+          // colour dots for colour / finish options (computed on the English text, kept index-aligned through translation)
+          const colours = COLOUR_AXES.test(key) ? values.map(colourChip) : [];
+          return { key, values, ...(colours.some(Boolean) ? { colours } : {}) };
         })
         .filter((a) => a.values.length > 1 || variants.length === 1);
       const related = await db.product.findMany({

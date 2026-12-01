@@ -196,6 +196,7 @@ export function ProductInfo({ product, variant, onSelect }: Props) {
                   <div className="flex flex-wrap items-center gap-2">
                     {(valuesFor(index).length ? valuesFor(index) : axis.values).map((value) => {
                       const active = variant.attrs[axis.key] === value;
+                      const dot = axis.colours?.[axis.values.indexOf(value)] ?? null;
                       const swatch = axis.key === "Colour" && distinctPhotos ? swatchFor(axis.key, value) : null;
                       return swatch ? (
                         <button
@@ -221,10 +222,17 @@ export function ProductInfo({ product, variant, onSelect }: Props) {
                           aria-pressed={active}
                           onClick={() => onSelect(axis.key, value)}
                           className={cn(
-                            "flex items-center justify-center border p-[10px] text-[14px] leading-none tracking-[-0.04em] transition-colors duration-300",
+                            "flex items-center justify-center gap-2 border p-[10px] text-[14px] leading-none tracking-[-0.04em] transition-colors duration-300",
                             active ? "border-[#1f1f1f] bg-[#1f1f1f] text-white" : "border-[#e2e2e2] text-black hover:border-dark"
                           )}
                         >
+                          {dot && (
+                            <span
+                              aria-hidden
+                              className={cn("size-[18px] shrink-0 rounded-full border", active ? "border-white/70" : "border-[#d6d6d6]")}
+                              style={{ background: dot }}
+                            />
+                          )}
                           {value}
                         </button>
                       );
