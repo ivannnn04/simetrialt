@@ -8,6 +8,9 @@ import { attrsOf, deriveVariant, sortAxes } from "@/lib/variants";
 import { swatchesFor, type SwatchGroup } from "@/lib/swatches";
 import { colourChip, COLOUR_AXES } from "@/lib/colour-chip";
 
+/** value for an option a variant does not have (translated like any option value) */
+const STANDARD_OPTION = "Standard";
+
 export type ProductVariant = {
   /** product id of this variant (each variant is its own SKU-level product) */
   id: string;
@@ -46,7 +49,8 @@ export type ProductView = {
   variants: ProductVariant[];
   /** selector rows, in display order, with the distinct values of each axis */
   /** `colours`: a CSS background per value (same order) for colour / finish options, null where none */
-  axes: { key: string; values: string[]; colours?: (string | null)[] }[];
+  /** `standard`: index of the "Standard" value given to variants that lack this option */
+  axes: { key: string; values: string[]; colours?: (string | null)[]; standard?: number }[];
   materials: string[];
   details: ProductDetail[];
   /** colour / material choices of the brand (frame colour, fabric…), each limited to the variants that offer it */
@@ -199,6 +203,16 @@ export async function loadProduct(slug: string): Promise<ProductView | null> {
       const variants = siblings.map(toVariant);
       const current = variants.find((v) => v.id === product.id) ?? variants[0];
       const axisKeys = sortAxes(Array.from(new Set(variants.flatMap((v) => Object.keys(v.attrs)))));
+      // a variant without one of the card's options (a cushion in a sofa card, a version without cable outlet) gets
+      // "Standard" there, so every combination can be reached from the selectors; it is always the last value
+      const filled = new Set<string>();
+      if (variants.length > 1)
+        for (const v of variants)
+          for (const k of axisKeys)
+            if (!v.attrs[k]) {
+              v.attrs = { ...v.attrs, [k]: STANDARD_OPTION };
+              filled.add(k);
+            }
       const axes = axisKeys
         // grade-like axes (fabric category A–F) read best in order; the rest keep the catalogue order
         .map((key) => {
@@ -216,9 +230,15 @@ export async function loadProduct(slug: string): Promise<ProductView | null> {
             };
             values.sort((a, b) => rank(a) - rank(b));
           }
+          if (filled.has(key)) values.push(...values.splice(values.indexOf(STANDARD_OPTION), 1));
           // colour dots for colour / finish options (computed on the English text, kept index-aligned through translation)
-          const colours = COLOUR_AXES.test(key) ? values.map(colourChip) : [];
-          return { key, values, ...(colours.some(Boolean) ? { colours } : {}) } as { key: string; values: string[]; colours?: (string | null)[] };
+          const colours = COLOUR_AXES.test(key) ? values.map((v) => (v === STANDARD_OPTION ? null : colourChip(v))) : [];
+          return {
+            key,
+            values,
+            ...(colours.some(Boolean) ? { colours } : {}),
+            ...(filled.has(key) ? { standard: values.length - 1 } : {}),
+          } as { key: string; values: string[]; colours?: (string | null)[]; standard?: number };
         })
         .filter((a) => a.values.length > 1 || variants.length === 1);
       const related = await db.product.findMany({
