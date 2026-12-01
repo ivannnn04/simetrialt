@@ -222,7 +222,11 @@ export function ProductInfo({ product, variant, onSelect, preview = false }: Pro
                       values={rowValues(index)}
                       current={variant.attrs[axis.key]}
                       onChange={(v) => onSelect(axis.key, v)}
-                      labels={[term(t, axis.key), term(t, "Version"), term(t, "Size"), term(t, "Style")]}
+                      labels={
+                        rowValues(index).every((v) => v.includes(" – "))
+                          ? [term(t, "Type"), term(t, "Version"), term(t, "Seats"), term(t, "Article")]
+                          : [term(t, axis.key), term(t, "Version"), term(t, "Size"), term(t, "Style")]
+                      }
                       standard={term(t, "Standard")}
                     />
                   ) : preview && (valuesFor(index).length || axis.values.length) > 12 ? (
