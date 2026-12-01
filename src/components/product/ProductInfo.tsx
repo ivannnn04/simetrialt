@@ -188,7 +188,10 @@ export function ProductInfo({ product, variant, onSelect }: Props) {
 
           {product.axes.length > 0 && (
             <div className="flex w-full max-w-[448px] flex-col gap-7">
-              {product.axes.map((axis, index) => (
+              {product.axes.map((axis, index) =>
+                // a selector this variant has no value for, with nothing to pick under the choices above (Atomo h 50 has no
+                // base options): hidden instead of showing "—" and every value of the card
+                !variant.attrs[axis.key] && !valuesFor(index).length ? null : (
                 <div key={axis.key} className="flex flex-col gap-3">
                   <p className="text-[16px] uppercase leading-[1.3] tracking-[-0.04em] text-[#2b2b2b]">
                     {term(t, axis.key)}: <span className="normal-case">{variant.attrs[axis.key] ?? "—"}</span>
