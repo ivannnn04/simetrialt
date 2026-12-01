@@ -16,11 +16,12 @@ export type SwatchItem = { label: string; code?: string; image?: string; note?: 
 /**
  * `choose`: the buyer picks one item (shown as a selector, sent with the inquiry) instead of an info card.
  * `skus`: only these variants offer the group (e.g. frame colours only on powder-coated frames); none = every variant.
+ * `dots`: the swatches only colour the product's option buttons (matched by code), no card is shown.
  */
-export type SwatchGroup = { title: string; note?: string; items: SwatchItem[]; choose?: boolean; skus?: string[] };
+export type SwatchGroup = { title: string; note?: string; items: SwatchItem[]; choose?: boolean; skus?: string[]; dots?: boolean };
 
 type StoredItem = { label: string; code?: string; img?: number; note?: string };
-type StoredGroup = { title: string; note?: string; appliesTo?: string[] | null; items: StoredItem[]; choose?: boolean; skus?: string[] };
+type StoredGroup = { title: string; note?: string; appliesTo?: string[] | null; items: StoredItem[]; choose?: boolean; skus?: string[]; dots?: boolean };
 
 export const swatchKey = (brand: string) => `swatches:${slugify(brand)}`;
 export const swatchImageKey = (brandSlug: string, n: number) => `swatchimg:${brandSlug}:${n}`;
@@ -43,6 +44,7 @@ export async function swatchesFor(brand: string | null | undefined, groupKey: st
       title: g.title,
       note: g.note,
       choose: g.choose,
+      dots: g.dots,
       // only this product's variants travel to the page
       skus: g.skus ? g.skus.filter((s) => skus.includes(s)) : undefined,
       items: g.items.map((i) => ({

@@ -213,7 +213,7 @@ export async function loadProduct(slug: string): Promise<ProductView | null> {
           }
           // colour dots for colour / finish options (computed on the English text, kept index-aligned through translation)
           const colours = COLOUR_AXES.test(key) ? values.map(colourChip) : [];
-          return { key, values, ...(colours.some(Boolean) ? { colours } : {}) };
+          return { key, values, ...(colours.some(Boolean) ? { colours } : {}) } as { key: string; values: string[]; colours?: (string | null)[] };
         })
         .filter((a) => a.values.length > 1 || variants.length === 1);
       const related = await db.product.findMany({
@@ -228,8 +228,24 @@ export async function loadProduct(slug: string): Promise<ProductView | null> {
       const onSale = product.salePriceCents != null && product.salePriceCents < product.priceCents;
       // brand colour / material card (powder coats, woods, leathers…) for this product
       const allSwatches = await swatchesFor(product.brand, groupKey, variants.map((v) => v.sku ?? "")).catch(() => []);
-      const swatches = allSwatches.filter((g) => !g.choose);
-      const choices = allSwatches.filter((g) => g.choose);
+      const swatches = allSwatches.filter((g) => !g.choose && !g.dots);
+      const choices = allSwatches.filter((g) => g.choose && !g.dots);
+      // official swatch images on the option buttons: a value starting with a swatch code ("VA anthracite coated",
+      // "IG 81 anthracite", "Compact laminate: 15 dove grey") shows that swatch; longest code first
+      const coded = allSwatches
+        .filter((g) => g.dots)
+        .flatMap((g) => g.items)
+        .filter((i) => i.code && i.image)
+        .sort((a, b) => b.code!.length - a.code!.length);
+      if (coded.length)
+        for (const axis of axes) {
+          if (!COLOUR_AXES.test(axis.key)) continue;
+          const pics = axis.values.map((v) => {
+            const hit = coded.find((i) => v === i.code || v.startsWith(`${i.code} `) || v.includes(`: ${i.code} `));
+            return hit ? `url("${hit.image}") center / cover` : null;
+          });
+          if (pics.some(Boolean)) axis.colours = axis.values.map((_, k) => pics[k] ?? axis.colours?.[k] ?? null);
+        }
       const minPrice = Math.min(...variants.map((v) => v.priceCents));
       const samePrice = variants.every((v) => v.priceCents === minPrice);
       return {

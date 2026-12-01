@@ -229,7 +229,7 @@ export function ProductInfo({ product, variant, onSelect }: Props) {
                           {dot && (
                             <span
                               aria-hidden
-                              className={cn("size-[18px] shrink-0 rounded-full border", active ? "border-white/70" : "border-[#d6d6d6]")}
+                              className={cn("size-5 shrink-0 rounded-full border", active ? "border-white/70" : "border-[#d6d6d6]")}
                               style={{ background: dot }}
                             />
                           )}
