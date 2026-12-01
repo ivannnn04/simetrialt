@@ -99,7 +99,7 @@ export function controlHelp(value: string, lt: boolean): string | null {
 
 /** "Accessories (price incl. VAT):\n• Name: 120 €\n…" blocks of the description, split off as a list */
 export function splitAccessories(text: string): { text: string; items: { name: string; price: string }[] } {
-  const m = text.match(/\n*([^\n]*(?:Accessories|Aksesuarai|Priedai)[^\n]*:)\n((?:• [^\n]+\n?)+)/i);
+  const m = text.match(/\n*([^\n]*(?:Accessories|Aksesuarai|Priedai)[^\n]*:)\n+((?:• [^\n]+(?:\n+|$))+)/i);
   if (!m) return { text, items: [] };
   const items = m[2]
     .split("\n")
@@ -109,7 +109,7 @@ export function splitAccessories(text: string): { text: string; items: { name: s
       const i = s.lastIndexOf(": ");
       return i > 0 ? { name: s.slice(0, i), price: s.slice(i + 2) } : { name: s, price: "" };
     });
-  return { text: text.replace(m[0], "").trim(), items };
+  return { text: text.replace(m[0], "\n\n").trim(), items };
 }
 
 export function AccessoryList({
