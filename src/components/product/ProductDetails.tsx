@@ -5,29 +5,37 @@ import { ProductGallery } from "@/components/product/ProductGallery";
 import { ProductInfo } from "@/components/product/ProductInfo";
 import { AddToQuote } from "@/components/product/AddToQuote";
 import type { ProductView } from "@/lib/product-page";
+import { pickVariant } from "@/components/product/preview";
 
 /**
  * Product page body: the gallery and the info column share the selected variant, so picking a
  * colour or another option swaps the photos, price, SKU and specification together. The URL is
  * updated to the variant's own page without a reload, so links and the back button stay exact.
  */
-export function ProductDetails({ product, crumbs, staff = false }: { product: ProductView; crumbs: React.ReactNode; staff?: boolean }) {
+export function ProductDetails({
+  product,
+  crumbs,
+  staff = false,
+  preview = false,
+}: {
+  product: ProductView;
+  crumbs: React.ReactNode;
+  staff?: boolean;
+  preview?: boolean;
+}) {
   const [selectedId, setSelectedId] = useState(product.id);
   const variant = useMemo(() => product.variants.find((v) => v.id === selectedId) ?? product.variants[0], [product.variants, selectedId]);
 
-  const select = (axis: string, value: string) => {
-    // prefer the variant that keeps every other current choice; otherwise the first with this value
-    // the earlier selector rows weigh most (Model before Version before Frame…)
-    const keys = product.axes.map((a) => a.key);
-    const score = (v: (typeof product.variants)[number]) =>
-      keys.reduce((n, k, i) => n + (k !== axis && v.attrs[k] === variant.attrs[k] ? 2 ** (keys.length - i) : 0), 0);
-    const next = product.variants
-      .filter((v) => v.attrs[axis] === value)
-      .reduce<(typeof product.variants)[number] | undefined>((best, v) => (!best || score(v) > score(best) ? v : best), undefined);
+  const go = (next: (typeof product.variants)[number] | undefined) => {
     if (!next || next.id === variant.id) return;
     setSelectedId(next.id);
-    if (typeof window !== "undefined" && !/^sample-/.test(next.slug)) window.history.replaceState(null, "", `/catalogue/${next.slug}`);
+    if (typeof window !== "undefined" && !/^sample-/.test(next.slug))
+      window.history.replaceState(null, "", `/catalogue/${next.slug}${preview ? "?preview=1" : ""}`);
   };
+  // prefer the variant that keeps every other current choice; otherwise the first with this value
+  // (the earlier selector rows weigh most: Model before Version before Frame…)
+  const select = (axis: string, value: string) => go(pickVariant(product, variant, axis, value));
+  const pick = (id: string) => go(product.variants.find((v) => v.id === id));
 
   return (
     <section className="mx-auto grid w-full max-w-[1440px] gap-6 px-4 pt-[34px] md:px-10 min-[993px]:grid-cols-2 min-[993px]:gap-y-10 min-[993px]:gap-x-10 xl:gap-x-20">
@@ -39,7 +47,7 @@ export function ProductDetails({ product, crumbs, staff = false }: { product: Pr
 
       {/* Info column (node 4217:46881) */}
       <div className="min-[993px]:sticky min-[993px]:top-0 min-[993px]:self-start">
-        <ProductInfo product={product} variant={variant} onSelect={select} />
+        <ProductInfo product={product} variant={variant} onSelect={select} onPick={pick} preview={preview} />
         {staff && !/^sample-/.test(variant.slug) && <AddToQuote productId={variant.id} />}
       </div>
     </section>
