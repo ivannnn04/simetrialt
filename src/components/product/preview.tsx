@@ -2,12 +2,11 @@
 
 /**
  * Product page improvements shown with ?preview=1 (test pages for review before they replace the current layout):
- * grouped dropdown for long option lists, price difference on options, all-variants table, accessories as
- * checkboxes, colour-temperature dots and short explanations of lighting controls.
+ * grouped dropdown for long option lists, accessories as checkboxes, colour-temperature dots and short
+ * explanations of lighting controls.
  */
 
-import { useMemo, useState } from "react";
-import { cn } from "@/lib/cn";
+import { useMemo } from "react";
 import type { ProductVariant, ProductView } from "@/lib/product-page";
 
 type V = ProductVariant;
@@ -17,17 +16,6 @@ export function pickVariant(product: ProductView, current: V, axis: string, valu
   const keys = product.axes.map((a) => a.key);
   const score = (v: V) => keys.reduce((n, k, i) => n + (k !== axis && v.attrs[k] === current.attrs[k] ? 2 ** (keys.length - i) : 0), 0);
   return product.variants.filter((v) => v.attrs[axis] === value).reduce<V | undefined>((best, v) => (!best || score(v) > score(best) ? v : best), undefined);
-}
-
-const eur = (cents: number) => `${Math.round(Math.abs(cents) / 100).toLocaleString("lt-LT")} €`;
-
-/** "+120 €" / "−40 €" against the current variant; nothing when equal */
-export function delta(product: ProductView, current: V, axis: string, value: string): string | null {
-  const to = pickVariant(product, current, axis, value);
-  if (!to || to.id === current.id) return null;
-  const d = to.priceCents - current.priceCents;
-  if (Math.abs(d) < 100) return null;
-  return `${d > 0 ? "+" : "−"}${eur(d)}`;
 }
 
 /** group of a long option value: "Headboard LOW 120 quilt" → "Headboard LOW"; "PO86 – 4-seater sofa with armrests, …" → "sofa with armrests" */
@@ -151,75 +139,6 @@ export function AccessoryList({
         ))}
       </div>
       <p className="text-[12px] leading-[1.35] tracking-[-0.02em] text-secondary">{hint}</p>
-    </div>
-  );
-}
-
-/**
- * Every variant with its options and price. By default only the variants that share the current choices of the
- * later rows (finish, covering…) — the sizes / models side by side; "show all" lists the whole card.
- */
-export function VariantTable({
-  product,
-  current,
-  onPick,
-  hidden,
-  title,
-  showAll,
-  showLess,
-}: {
-  product: ProductView;
-  current: V;
-  onPick: (id: string) => void;
-  hidden: string[];
-  title: string;
-  showAll: (n: number) => string;
-  showLess: string;
-}) {
-  const [all, setAll] = useState(false);
-  const cols = product.axes.map((a) => a.key).filter((k) => !hidden.includes(k) && product.variants.some((v) => v.attrs[k]));
-  const first = cols[0];
-  const same = product.variants.filter((v) => cols.slice(1).every((k) => v.attrs[k] === current.attrs[k]));
-  const rows = all || same.length < 2 ? product.variants : same;
-  const shown = all ? cols : [first, ...cols.slice(1).filter((k) => new Set(rows.map((v) => v.attrs[k])).size > 1)];
-  if (product.variants.length < 3 || !first) return null;
-  return (
-    <div className="flex w-full max-w-[504px] flex-col gap-3">
-      <p className="text-[16px] uppercase leading-[1.3] tracking-[-0.04em] text-[#2b2b2b]">{title}</p>
-      {!all && same.length >= 2 && cols.length > 1 && (
-        <p className="text-[12px] leading-[1.35] tracking-[-0.02em] text-secondary">
-          {cols
-            .slice(1)
-            .map((k) => current.attrs[k])
-            .filter(Boolean)
-            .join(" · ")}
-        </p>
-      )}
-      <div className="max-h-[420px] overflow-auto border border-[#e2e2e2]">
-        <table className="w-full border-collapse text-left text-[13px] leading-[1.3] tracking-[-0.03em]">
-          <tbody>
-            {rows.map((v) => (
-              <tr
-                key={v.id}
-                onClick={() => onPick(v.id)}
-                className={cn("cursor-pointer border-b border-[#eee] last:border-0", v.id === current.id ? "bg-[#1f1f1f] text-white" : "hover:bg-white")}
-              >
-                {shown.map((k) => (
-                  <td key={k} className="px-3 py-2 align-top">
-                    {v.attrs[k] ?? ""}
-                  </td>
-                ))}
-                <td className="whitespace-nowrap px-3 py-2 text-right align-top">{v.price}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      {product.variants.length > same.length && same.length >= 2 && (
-        <button type="button" onClick={() => setAll((a) => !a)} className="self-start text-[13px] underline underline-offset-4 hover:text-secondary">
-          {all ? showLess : showAll(product.variants.length)}
-        </button>
-      )}
     </div>
   );
 }

@@ -35,7 +35,6 @@ export function ProductDetails({
   // prefer the variant that keeps every other current choice; otherwise the first with this value
   // (the earlier selector rows weigh most: Model before Version before Frame…)
   const select = (axis: string, value: string) => go(pickVariant(product, variant, axis, value));
-  const pick = (id: string) => go(product.variants.find((v) => v.id === id));
 
   return (
     <section className="mx-auto grid w-full max-w-[1440px] gap-6 px-4 pt-[34px] md:px-10 min-[993px]:grid-cols-2 min-[993px]:gap-y-10 min-[993px]:gap-x-10 xl:gap-x-20">
@@ -47,7 +46,7 @@ export function ProductDetails({
 
       {/* Info column (node 4217:46881) */}
       <div className="min-[993px]:sticky min-[993px]:top-0 min-[993px]:self-start">
-        <ProductInfo product={product} variant={variant} onSelect={select} onPick={pick} preview={preview} />
+        <ProductInfo product={product} variant={variant} onSelect={select} preview={preview} />
         {staff && !/^sample-/.test(variant.slug) && <AddToQuote productId={variant.id} />}
       </div>
     </section>

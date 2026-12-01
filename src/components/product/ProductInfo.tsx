@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "@/components/ui/Link";
 import { cn } from "@/lib/cn";
 import { useLocale, useT } from "@/i18n/client";
-import { AccessoryList, GroupedSelect, VariantTable, controlHelp, delta, kelvinColour, splitAccessories } from "@/components/product/preview";
+import { AccessoryList, GroupedSelect, controlHelp, kelvinColour, pickVariant, splitAccessories } from "@/components/product/preview";
 import { term } from "@/i18n/dictionaries";
 import { SaveButton } from "@/components/catalogue/SaveButton";
 import type { ProductVariant, ProductView } from "@/lib/product-page";
@@ -99,14 +99,12 @@ type Props = {
   /** the variant currently shown (photos, price, SKU, details follow it) */
   variant: ProductVariant;
   onSelect: (axis: string, value: string) => void;
-  /** select a variant directly (variants table of the preview) */
-  onPick?: (id: string) => void;
   /** ?preview=1 — the option layout under review */
   preview?: boolean;
 };
 
 /** Right column of the Figma "Product page" (node 4217:46881): title, price, options, quantity, actions, details. */
-export function ProductInfo({ product, variant, onSelect, onPick, preview = false }: Props) {
+export function ProductInfo({ product, variant, onSelect, preview = false }: Props) {
   const t = useT();
   const lt = useLocale() === "lt";
   // preview: accessories listed in the description become checkboxes sent with the inquiry
@@ -126,6 +124,9 @@ export function ProductInfo({ product, variant, onSelect, onPick, preview = fals
     const have = new Set(fits.map((v) => v.attrs[product.axes[index].key]));
     return product.axes[index].values.filter((value) => have.has(value));
   };
+  /** preview: article-code options that all cost the same are not a real choice */
+  const sameOptionPrice = (index: number) =>
+    new Set(valuesFor(index).map((v) => pickVariant(product, variant, product.axes[index].key, v)?.priceCents)).size <= 1;
   // colour / material choices this variant offers (frame colour only on powder-coated frames, leather only in category F…)
   const choices = (product.choices ?? []).filter((g) => !g.skus || (variant.sku != null && g.skus.includes(variant.sku)));
   const [picked, setPicked] = useState<Record<string, string>>({});
@@ -209,7 +210,7 @@ export function ProductInfo({ product, variant, onSelect, onPick, preview = fals
                 (!variant.attrs[axis.key] && !valuesFor(index).length) ||
                 (axis.standard != null && valuesFor(index).every((v) => axis.values.indexOf(v) === axis.standard)) ||
                 // preview: technical article codes are not a choice (every variant stays reachable in the variants table)
-                (preview && axis.key === "Option") ? null : (
+                (preview && axis.key === "Option" && sameOptionPrice(index)) ? null : (
                 <div key={axis.key} className="flex flex-col gap-3">
                   <p className="text-[16px] uppercase leading-[1.3] tracking-[-0.04em] text-[#2b2b2b]">
                     {term(t, axis.key)}: <span className="normal-case">{variant.attrs[axis.key] ?? "—"}</span>
@@ -219,17 +220,13 @@ export function ProductInfo({ product, variant, onSelect, onPick, preview = fals
                       values={valuesFor(index).length ? valuesFor(index) : axis.values}
                       current={variant.attrs[axis.key]}
                       onChange={(v) => onSelect(axis.key, v)}
-                      suffix={(v) => {
-                        const d = delta(product, variant, axis.key, v);
-                        return d ? `  (${d})` : "";
-                      }}
+                      suffix={() => ""}
                     />
                   ) : (
                   <div className="flex flex-wrap items-center gap-2">
                     {(valuesFor(index).length ? valuesFor(index) : axis.values).map((value) => {
                       const active = variant.attrs[axis.key] === value;
                       const dot = axis.colours?.[axis.values.indexOf(value)] ?? (preview ? kelvinColour(value) : null);
-                      const diff = preview && !active ? delta(product, variant, axis.key, value) : null;
                       const long = preview && value.length > 48;
                       const swatch = axis.key === "Colour" && distinctPhotos ? swatchFor(axis.key, value) : null;
                       return swatch ? (
@@ -254,7 +251,7 @@ export function ProductInfo({ product, variant, onSelect, onPick, preview = fals
                           key={value}
                           type="button"
                           aria-pressed={active}
-                          title={long ? value : undefined}
+                          title={long || (preview && axis.key === "Option") ? value : undefined}
                           onClick={() => onSelect(axis.key, value)}
                           className={cn(
                             "flex items-center justify-center gap-2 border p-[10px] text-[14px] leading-none tracking-[-0.04em] transition-colors duration-300",
@@ -268,8 +265,9 @@ export function ProductInfo({ product, variant, onSelect, onPick, preview = fals
                               style={{ background: dot }}
                             />
                           )}
-                          {long ? `${value.slice(0, 46).replace(/[\s,–-]+\S*$/, "")}…` : value}
-                          {diff && <span className={cn("text-[12px]", diff.startsWith("+") ? "text-secondary" : "text-[#2f7a3b]")}>{diff}</span>}
+                          {preview && axis.key === "Option"
+                            ? `${p.variantN} ${(valuesFor(index).length ? valuesFor(index) : axis.values).indexOf(value) + 1}`
+                            : long ? `${value.slice(0, 46).replace(/[\s,–-]+\S*$/, "")}…` : value}
                         </button>
                       );
                     })}
@@ -345,17 +343,6 @@ export function ProductInfo({ product, variant, onSelect, onPick, preview = fals
 
           {preview && <AccessoryList items={acc.items} picked={extras} onToggle={toggleExtra} title={p.accessories} hint={p.accessoriesHint} />}
 
-          {preview && onPick && (
-            <VariantTable
-              product={product}
-              current={variant}
-              onPick={onPick}
-              hidden={[]}
-              title={p.allVariants}
-              showAll={p.showAllVariants}
-              showLess={p.showFewer}
-            />
-          )}
 
           <div className="flex h-[45px] items-center gap-2">
             <button
