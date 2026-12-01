@@ -214,6 +214,7 @@ export const lt: Dictionary = {
     hardness: "Kietumas",
     fits: "Tinka",
     armrest: "Porankis",
+    armrests: "Porankiai",
     tray: "Padėklas",
     "melamine colour": "Melamino spalva",
     "laminate colour": "Laminato spalva",
