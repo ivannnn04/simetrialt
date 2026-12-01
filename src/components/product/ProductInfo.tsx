@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "@/components/ui/Link";
 import { cn } from "@/lib/cn";
 import { useLocale, useT } from "@/i18n/client";
-import { AccessoryList, GroupedSelect, controlHelp, kelvinColour, pickVariant, splitAccessories } from "@/components/product/preview";
+import { AccessoryList, GroupedSelect, SplitSelect, controlHelp, factorValues, kelvinColour, pickVariant, splitAccessories } from "@/components/product/preview";
 import { term } from "@/i18n/dictionaries";
 import { SaveButton } from "@/components/catalogue/SaveButton";
 import type { ProductVariant, ProductView } from "@/lib/product-page";
@@ -124,6 +124,7 @@ export function ProductInfo({ product, variant, onSelect, preview = false }: Pro
     const have = new Set(fits.map((v) => v.attrs[product.axes[index].key]));
     return product.axes[index].values.filter((value) => have.has(value));
   };
+  const rowValues = (index: number) => (valuesFor(index).length ? valuesFor(index) : product.axes[index].values);
   /** preview: article-code options that all cost the same are not a real choice */
   const sameOptionPrice = (index: number) =>
     new Set(valuesFor(index).map((v) => pickVariant(product, variant, product.axes[index].key, v)?.priceCents)).size <= 1;
@@ -215,7 +216,16 @@ export function ProductInfo({ product, variant, onSelect, preview = false }: Pro
                   <p className="text-[16px] uppercase leading-[1.3] tracking-[-0.04em] text-[#2b2b2b]">
                     {term(t, axis.key)}: <span className="normal-case">{variant.attrs[axis.key] ?? "—"}</span>
                   </p>
-                  {preview && (valuesFor(index).length || axis.values.length) > 12 ? (
+                  {preview && rowValues(index).length > 12 && factorValues(rowValues(index)) ? (
+                    // long combined names split into element / version / size / style rows
+                    <SplitSelect
+                      values={rowValues(index)}
+                      current={variant.attrs[axis.key]}
+                      onChange={(v) => onSelect(axis.key, v)}
+                      labels={[term(t, axis.key), term(t, "Version"), term(t, "Size"), term(t, "Style")]}
+                      standard={term(t, "Standard")}
+                    />
+                  ) : preview && (valuesFor(index).length || axis.values.length) > 12 ? (
                     <GroupedSelect
                       values={valuesFor(index).length ? valuesFor(index) : axis.values}
                       current={variant.attrs[axis.key]}

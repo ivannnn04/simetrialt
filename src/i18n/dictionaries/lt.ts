@@ -190,6 +190,8 @@ export const lt: Dictionary = {
     height: "Aukštis",
     option: "Variantas",
     base: "Pagrindas",
+    style: "Stilius",
+    standard: "Standartinis",
     foot: "Kojelė",
     rope: "Virvė",
     "cushion set": "Pagalvėlių komplektas",
