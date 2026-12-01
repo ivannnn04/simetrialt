@@ -147,12 +147,17 @@ function fromSampleCard(card: ProductCardData): ProductView {
 }
 
 export async function loadProduct(slug: string): Promise<ProductView | null> {
-  const product = await tryDb("loadProduct", () =>
+  const find = () =>
     db.product.findFirst({
       where: { slug, published: true },
       include: { images: { orderBy: { sort: "asc" } }, category: true },
-    })
-  );
+    });
+  // undefined = the database did not answer (null = no such product): retry once, then fail loudly so the
+  // visitor gets the "try again" page instead of a false "not found"
+  let product = await tryDb("loadProduct", find);
+  if (product === undefined && !SAMPLE_CATALOGUE.some((p) => p.id === slug) && !SAMPLE_PRODUCTS.some((p) => p.id === slug)) {
+    product = await find();
+  }
   if (product) {
     try {
       const price = (c: number) => formatPrice(c, product.currency);
@@ -268,6 +273,7 @@ export async function loadProduct(slug: string): Promise<ProductView | null> {
       };
     } catch (e) {
       console.error("loadProduct: database unavailable", e);
+      throw e;
     }
   }
   const sample = SAMPLE_CATALOGUE.find((p) => p.id === slug);
