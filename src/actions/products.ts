@@ -183,11 +183,15 @@ async function externalPhotoUrls(take?: number): Promise<string[]> {
   return rows.map((r) => r.url);
 }
 
-export async function countExternalPhotos(): Promise<number> {
-  await requireEditor();
+async function countExternalPhotoUrls(): Promise<number> {
   const [{ n }] = await db.$queryRaw<{ n: number }[]>`
     SELECT COUNT(DISTINCT url)::int AS n FROM "ProductImage" WHERE url LIKE 'http%' AND url NOT LIKE '%.blob.vercel-storage.com/%'`;
   return n;
+}
+
+export async function countExternalPhotos(): Promise<number> {
+  await requireEditor();
+  return countExternalPhotoUrls();
 }
 
 /**
@@ -199,24 +203,23 @@ export async function storeExternalPhotos(): Promise<{ stored: number; failed: s
   const started = Date.now();
   const failed: string[] = [];
   let stored = 0;
-  const skip = new Set<string>();
-  while (Date.now() - started < 30_000) {
-    const batch = (await externalPhotoUrls(12 + skip.size)).filter((u) => !skip.has(u)).slice(0, 3);
-    if (!batch.length) break;
-    await Promise.all(
-      batch.map(async (src) => {
-        try {
-          const url = await storeRemoteImage(src);
-          await db.productImage.updateMany({ where: { url: src }, data: { url } });
-          stored++;
-        } catch (e) {
-          skip.add(src);
-          failed.push(`${src}: ${e instanceof Error ? e.message : "klaida"}`);
-        }
-      })
-    );
-  }
-  const remaining = (await externalPhotoUrls()).filter((u) => !skip.has(u)).length;
+  // one list per call (listing scans every photo row), then several photos at a time until the time is up
+  const queue = await externalPhotoUrls(60);
+  const worker = async () => {
+    while (queue.length && Date.now() - started < 30_000) {
+      const src = queue.shift()!;
+      try {
+        const url = await storeRemoteImage(src);
+        await db.productImage.updateMany({ where: { url: src }, data: { url } });
+        stored++;
+      } catch (e) {
+        failed.push(`${src}: ${e instanceof Error ? e.message : "klaida"}`);
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: 4 }, worker));
+  // photos that failed in this round stay external; they are not counted as left to copy
+  const remaining = Math.max(0, (await countExternalPhotoUrls()) - failed.length);
   if (stored) {
     revalidatePath("/catalogue");
     revalidatePath("/admin/products");
