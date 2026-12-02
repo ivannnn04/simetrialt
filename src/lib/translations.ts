@@ -28,6 +28,15 @@ export async function translationsFor(locale: Locale, texts: Iterable<string>): 
 /** Line by line, so a description shares translations with every product that has the same paragraph. */
 const lines = (text: string) => text.split("\n");
 
+/**
+ * A detail row ("Dimensions", "Colour"…) is cut from a description line "Dimensions: w 80 cm"; its translation is
+ * usually stored for that whole line, so the row's body also looks it up as "<title>: <body>" (title as printed).
+ */
+const titleForms = (title: string) =>
+  title === "Colour" ? ["Colour", "Color"] : title === "Materials" ? ["Materials", "Material"] : [title];
+const detailLines = (title: string, body: string) =>
+  lines(body).flatMap((l) => [l, ...titleForms(title).map((f) => `${f}: ${l.trim()}`)]);
+
 /** The product page in the visitor's language: every text the page shows, translated where a translation exists. */
 export async function localizeProduct(p: ProductView, locale: Locale): Promise<ProductView> {
   if (locale === "en") return p;
@@ -38,14 +47,14 @@ export async function localizeProduct(p: ProductView, locale: Locale): Promise<P
   add(p.typology);
   add(p.description);
   p.details.forEach((d) => {
-    add(d.body);
+    texts.push(...detailLines(d.title, d.body));
     d.swatches?.forEach((g) => (add(g.note), g.items.forEach((i) => (add(i.label), add(i.note)))));
   });
   p.axes.forEach((a) => a.values.forEach(add));
   p.variants.forEach((v) => {
     add(v.description);
     Object.values(v.attrs).forEach(add);
-    v.details.forEach((d) => add(d.body));
+    v.details.forEach((d) => texts.push(...detailLines(d.title, d.body)));
   });
   p.choices?.forEach((g) => (add(g.note), g.items.forEach((i) => (add(i.label), add(i.note)))));
   p.related.forEach((r) => add(r.category));
@@ -53,6 +62,19 @@ export async function localizeProduct(p: ProductView, locale: Locale): Promise<P
   if (!tr.size) return p;
   const one = (s: string) => tr.get(s.trim()) ?? s;
   const t = <T extends string | undefined | null>(s: T): T => (s ? (lines(s).map(one).join("\n") as T) : s);
+  // a detail body: its own translation, else the whole "Title: body" line's translation without the title
+  const body = (title: string, text: string) =>
+    lines(text)
+      .map((l) => {
+        const own = tr.get(l.trim());
+        if (own) return own;
+        for (const f of titleForms(title)) {
+          const whole = tr.get(`${f}: ${l.trim()}`);
+          if (whole) return whole.replace(/^[^:]*:\s*/, "");
+        }
+        return l;
+      })
+      .join("\n");
   const attrs = (a: Record<string, string>) => Object.fromEntries(Object.entries(a).map(([k, v]) => [k, t(v)]));
   const groups = <G extends { note?: string; items: { label: string; note?: string }[] }>(gs?: G[]) =>
     gs?.map((g) => ({ ...g, note: t(g.note), items: g.items.map((i) => ({ ...i, label: t(i.label), note: t(i.note) })) }));
@@ -60,14 +82,14 @@ export async function localizeProduct(p: ProductView, locale: Locale): Promise<P
     ...p,
     typology: t(p.typology),
     description: t(p.description),
-    details: p.details.map((d) => ({ ...d, body: t(d.body), swatches: groups(d.swatches) })),
+    details: p.details.map((d) => ({ ...d, body: body(d.title, d.body), swatches: groups(d.swatches) })),
     axes: p.axes.map((a) => ({ ...a, values: a.values.map((v) => t(v)) })),
     variants: p.variants.map((v) => ({
       ...v,
       description: t(v.description),
       attrs: attrs(v.attrs),
       label: Object.keys(v.attrs).length ? Object.values(attrs(v.attrs)).join(", ") : v.label,
-      details: v.details.map((d) => ({ ...d, body: t(d.body) })),
+      details: v.details.map((d) => ({ ...d, body: body(d.title, d.body) })),
     })),
     choices: groups(p.choices),
     related: p.related.map((r) => ({ ...r, category: t(r.category) })),
