@@ -136,7 +136,8 @@ export function groupLong(values: string[], axis: string): { parts: Map<string, 
     const n = new Set(groups).size;
     return n >= 2 && n <= Math.max(8, Math.ceil(values.length / 3));
   };
-  if (/^size$/i.test(axis)) {
+  // "Size:depth": the card has its own Shape option, so sizes are grouped by depth only
+  if (/^size(:depth)?$/i.test(axis)) {
     const shape = (v: string) => {
       if (/Ø|diam/i.test(v)) return "Round";
       const [a, b] = sizeNumbers(v);
@@ -144,15 +145,16 @@ export function groupLong(values: string[], axis: string): { parts: Map<string, 
       return a === b ? "Square" : "Rectangular";
     };
     const shapes = values.map(shape);
-    if (fit(shapes) && shapes.filter((s) => s === "Other").length <= values.length / 4)
+    if (!/:depth$/i.test(axis) && fit(shapes) && shapes.filter((s) => s === "Other").length <= values.length / 4)
       return { label: "Shape", parts: new Map(values.map((v, i) => [v, [shapes[i], "", "", v] as Parts])) };
     // all rectangular: the depth (the smaller side) first, then the length
     const depth = values.map((v) => {
+      if (/Ø|diam/i.test(v)) return "Round";
       const [a, b] = sizeNumbers(v);
       return b == null ? "" : `${Math.min(a, b)} cm`;
     });
     if (depth.every(Boolean) && fit(depth)) {
-      const order = Array.from(new Set(depth)).sort((x, y) => parseFloat(x) - parseFloat(y));
+      const order = Array.from(new Set(depth)).sort((x, y) => (parseFloat(x) || 1e9) - (parseFloat(y) || 1e9));
       const parts = new Map(values.map((v, i) => [v, [depth[i], "", "", v] as Parts]));
       return { label: "Depth", parts: new Map([...parts].sort((x, y) => order.indexOf(x[1][0]) - order.indexOf(y[1][0]))) };
     }
@@ -164,8 +166,15 @@ export function groupLong(values: string[], axis: string): { parts: Map<string, 
     return (m ? m[1] : v).trim();
   };
   const leads = values.map(lead);
-  if (fit(leads) && leads.some((l, i) => l !== values[i]))
-    return { label: "Type", parts: new Map(values.map((v, i) => [v, [leads[i].charAt(0).toUpperCase() + leads[i].slice(1), "", "", v] as Parts])) };
+  if (fit(leads) && leads.some((l, i) => l !== values[i])) {
+    // the choice without its group words when that stays readable and unique ("Bimaterial: seat … cat. A" → "seat … cat. A")
+    const rest = values.map((v, i) => {
+      const r = v.slice(leads[i].length).replace(/^\s*[:,]\s*/, "").trim();
+      return /^[:,]/.test(v.slice(leads[i].length).trim()) && r.length >= 3 ? r.charAt(0).toUpperCase() + r.slice(1) : v;
+    });
+    const unique = values.every((_, i) => values.filter((__, j) => leads[j] === leads[i] && rest[j] === rest[i]).length === 1);
+    return { label: "Type", parts: new Map(values.map((v, i) => [v, [leads[i].charAt(0).toUpperCase() + leads[i].slice(1), "", "", unique ? rest[i] : v] as Parts])) };
+  }
   const g = groupValues(values);
   return g ? { label: "Type", parts: g } : null;
 }

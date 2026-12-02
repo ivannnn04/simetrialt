@@ -118,6 +118,15 @@ export function ProductInfo({ product, variant, onSelect }: Props) {
     return product.axes[index].values.filter((value) => have.has(value));
   };
   const rowValues = (index: number) => (valuesFor(index).length ? valuesFor(index) : product.axes[index].values);
+  // a long row of sizes / coverings / finishes shown as a group row and the choices of that group
+  const longFor = (index: number) => {
+    const key = product.axes[index].key;
+    if (/^(model|version)$/i.test(key) || rowValues(index).length <= 16) return null;
+    // a card with its own Shape option groups its sizes by depth only
+    const k = /^size$/i.test(key) && product.axes.some((a) => /^shape$/i.test(a.key)) ? "Size:depth" : key;
+    const g = groupLong(rowValues(index), k);
+    return g ? { ...g, key: k } : null;
+  };
   // colour / material choices this variant offers (frame colour only on powder-coated frames, leather only in category F…)
   const choices = (product.choices ?? []).filter((g) => !g.skus || (variant.sku != null && g.skus.includes(variant.sku)));
   const [picked, setPicked] = useState<Record<string, string>>({});
@@ -197,9 +206,11 @@ export function ProductInfo({ product, variant, onSelect }: Props) {
                 (!variant.attrs[axis.key] && !valuesFor(index).length) ||
                 (axis.standard != null && valuesFor(index).every((v) => axis.values.indexOf(v) === axis.standard)) ? null : (
                 <div key={axis.key} className="flex flex-col gap-3">
+                  {!longFor(index) && (
                   <p className="text-[16px] uppercase leading-[1.3] tracking-[-0.04em] text-[#2b2b2b]">
                     {term(t, axis.key)}: <span className="normal-case">{variant.attrs[axis.key] ?? "—"}</span>
                   </p>
+                  )}
                   {/^(model|version)$/i.test(axis.key) && rowValues(index).length > 12 && factorValues(rowValues(index)) ? (
                     // long combined names split into element / version / size / style rows
                     <SplitSelect
@@ -213,15 +224,15 @@ export function ProductInfo({ product, variant, onSelect }: Props) {
                       }
                       standard={term(t, "Standard")}
                     />
-                  ) : !/^(model|version)$/i.test(axis.key) && rowValues(index).length > 16 && groupLong(rowValues(index), axis.key) ? (
+                  ) : longFor(index) ? (
                     // long rows of sizes, coverings, finishes, colours: a group row (shape, depth, type), then the choice
                     <SplitSelect
                       values={rowValues(index)}
                       current={variant.attrs[axis.key]}
                       onChange={(v) => onSelect(axis.key, v)}
-                      axis={axis.key}
+                      axis={longFor(index)!.key}
                       tr={(x) => term(t, x)}
-                      labels={[term(t, groupLong(rowValues(index), axis.key)!.label), "", "", term(t, axis.key)]}
+                      labels={[term(t, longFor(index)!.label), "", "", term(t, axis.key)]}
                       standard={term(t, "Standard")}
                     />
                   ) : (
