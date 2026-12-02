@@ -200,7 +200,7 @@ export function ProductInfo({ product, variant, onSelect }: Props) {
                   <p className="text-[16px] uppercase leading-[1.3] tracking-[-0.04em] text-[#2b2b2b]">
                     {term(t, axis.key)}: <span className="normal-case">{variant.attrs[axis.key] ?? "—"}</span>
                   </p>
-                  {/^(model|version)$/i.test(axis.key) && rowValues(index).length > 20 && factorValues(rowValues(index)) ? (
+                  {/^(model|version)$/i.test(axis.key) && rowValues(index).length > 12 && factorValues(rowValues(index)) ? (
                     // long combined names split into element / version / size / style rows
                     <SplitSelect
                       values={rowValues(index)}

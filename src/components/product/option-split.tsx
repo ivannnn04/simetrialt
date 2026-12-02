@@ -75,8 +75,43 @@ export function factorValues(values: string[]): Map<string, Parts> | null {
   return out;
 }
 
+/**
+ * Kinds of pieces in a modular system, in display order: "9015 – Open curved element 100" → curved elements,
+ * "GUE01 – Composition (…)" → compositions. English and Lithuanian (translated pages) words.
+ */
+const KINDS: [RegExp, string, string][] = [
+  [/sofa|armchair|seater|chair|fotel|kėd|vietė/i, "Sofas & armchairs", "Sofos ir foteliai"],
+  [/curved|lenkt/i, "Curved elements", "Lenkti moduliai"],
+  [/peninsula|chaise|longue|dormeuse|daybed|meridien|šezlong|kušet|gult|pusiasal/i, "Chaise longues & peninsulas", "Šezlongai ir pusiasaliai"],
+  [/corner|kampin/i, "Corner elements", "Kampiniai moduliai"],
+  [/element|module|unit|terminal|modul|galin/i, "Elements", "Moduliai"],
+  [/pouf|ottoman|footstool|pufas|pufai/i, "Poufs", "Pufai"],
+  [/cushion|pillow|armrest|backrest|panel|table|tray|cover|pagalv|porank|atlo|staliuk|užval/i, "Accessories", "Priedai"],
+];
+const COMPOSITION = /compos|kompozic/i;
+const LITHUANIAN = /[ąčęėįšųūž]|kompozic|modul|fotel|sofa su|pufas/i;
+
+/** a modular system's options by kind of piece (sofas & armchairs, elements, curved elements, compositions…), or null */
+function kindValues(values: string[]): Map<string, Parts> | null {
+  const lt = values.some((v) => LITHUANIAN.test(v));
+  const kindOf = (v: string) => {
+    const desc = v.split(" – ").slice(1).join(" – ") || v;
+    // a composition lists its pieces in brackets: it is a composition whatever the pieces are
+    if (COMPOSITION.test(desc.replace(/\(.*$/, ""))) return lt ? "Kompozicijos" : "Compositions";
+    const k = KINDS.find(([re]) => re.test(desc.replace(/\(.*$/, "")));
+    return k ? (lt ? k[2] : k[1]) : lt ? "Kita" : "Other";
+  };
+  const kinds = values.map(kindOf);
+  const distinct = new Set(kinds);
+  const other = kinds.filter((k) => k === "Other" || k === "Kita").length;
+  if (distinct.size < 2 || distinct.size > 8 || other > values.length / 3) return null;
+  return new Map(values.map((v, i) => [v, [kinds[i], "", "", v] as Parts]));
+}
+
 /** no useful split: categories by name ("Sofa with armrests") with the options inside, when that groups well */
 function groupValues(values: string[]): Map<string, Parts> | null {
+  const byKind = kindValues(values);
+  if (byKind) return byKind;
   const groups = new Set(values.map(groupOf));
   if (groups.size < 2 || groups.size > Math.max(12, values.length / 3)) return null;
   return new Map(
