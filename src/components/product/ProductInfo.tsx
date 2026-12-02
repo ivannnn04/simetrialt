@@ -211,7 +211,11 @@ export function ProductInfo({ product, variant, onSelect }: Props) {
                     {term(t, axis.key)}: <span className="normal-case">{variant.attrs[axis.key] ?? "—"}</span>
                   </p>
                   )}
-                  {/^(model|version)$/i.test(axis.key) && rowValues(index).length > 12 && factorValues(rowValues(index)) ? (
+                  {/^(model|version)$/i.test(axis.key) &&
+                  // a card made of components (pavilion: structure, panels, accessories…) lists free-form item names
+                  !product.axes.some((a) => a.key === "Component") &&
+                  rowValues(index).length > 12 &&
+                  factorValues(rowValues(index)) ? (
                     // long combined names split into element / version / size / style rows
                     <SplitSelect
                       values={rowValues(index)}
