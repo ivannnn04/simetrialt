@@ -170,6 +170,9 @@ model Product {
 
   @@index([groupKey])
   @@index([inStock])
+  @@index([brand])
+  @@index([typology])
+  @@index([categoryId])
 }
 
 model ProductImage {

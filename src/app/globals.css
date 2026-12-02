@@ -153,3 +153,9 @@ a:hover > .ul-text,
     min-height: var(--stack-h);
   }
 }
+
+/* thin progress bar while a catalogue / product page loads */
+@keyframes loading-bar {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(300%); }
+}
