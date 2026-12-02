@@ -30,6 +30,8 @@ const COLOURS: [RegExp, string][] = [
   [/light grey|light gray|pearl grey|silver grey/i, "#c8c8c6"],
   [/grey|gray|grigio|cement|concrete|stone/i, "#8d8f91"],
   [/black|\bnero\b|onyx/i, "#1f1f1f"],
+  [/\bau lait\b|latte/i, "#c8b096"],
+  [/greige/i, "#b4aa9c"],
   [/off.?white|ivory|cream|ecru|winter white|\bmilk\b|\bpanna\b/i, "#f1ebde"],
   [/white|bianco|blanco/i, "#ffffff"],
   [/linen|\bsand\b|beige|natural|\blino\b|\bdune\b/i, "#d9ccb4"],
