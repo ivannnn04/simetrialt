@@ -122,6 +122,54 @@ function groupValues(values: string[]): Map<string, Parts> | null {
   );
 }
 
+/** numbers of a size value: "160 × 90 cm" → [160, 90]; "Ø 120 cm (h 75 cm)" → [120] */
+const sizeNumbers = (v: string) => (v.replace(/\(.*?\)/g, "").match(/\d+(?:[.,]\d+)?/g) ?? []).map((n) => Number(n.replace(",", ".")));
+
+/**
+ * Long rows of other options (sizes, coverings, finishes, colours: more than 16 choices) as two rows, a group then the
+ * choice: sizes by shape (round / square / rectangular), or by depth when every size is rectangular; other options by
+ * their leading words ("Fabric", "Faux leather", "Leather", "Bimaterial"; "matte white"; "swivel base in any lacquer").
+ * The group label is returned with the parts ("Shape", "Depth", "Type"). null when nothing groups well.
+ */
+export function groupLong(values: string[], axis: string): { parts: Map<string, Parts>; label: string } | null {
+  const fit = (groups: string[]) => {
+    const n = new Set(groups).size;
+    return n >= 2 && n <= Math.max(8, Math.ceil(values.length / 3));
+  };
+  if (/^size$/i.test(axis)) {
+    const shape = (v: string) => {
+      if (/Ø|diam/i.test(v)) return "Round";
+      const [a, b] = sizeNumbers(v);
+      if (b == null) return "Other";
+      return a === b ? "Square" : "Rectangular";
+    };
+    const shapes = values.map(shape);
+    if (fit(shapes) && shapes.filter((s) => s === "Other").length <= values.length / 4)
+      return { label: "Shape", parts: new Map(values.map((v, i) => [v, [shapes[i], "", "", v] as Parts])) };
+    // all rectangular: the depth (the smaller side) first, then the length
+    const depth = values.map((v) => {
+      const [a, b] = sizeNumbers(v);
+      return b == null ? "" : `${Math.min(a, b)} cm`;
+    });
+    if (depth.every(Boolean) && fit(depth)) {
+      const order = Array.from(new Set(depth)).sort((x, y) => parseFloat(x) - parseFloat(y));
+      const parts = new Map(values.map((v, i) => [v, [depth[i], "", "", v] as Parts]));
+      return { label: "Depth", parts: new Map([...parts].sort((x, y) => order.indexOf(x[1][0]) - order.indexOf(y[1][0]))) };
+    }
+    return null;
+  }
+  // leading words: up to " cat.", ": ", ", " or " ("
+  const lead = (v: string) => {
+    const m = v.match(/^(.*?)(?=\s+cat\.|\s+kat\.|:\s|,\s|\s\()/i);
+    return (m ? m[1] : v).trim();
+  };
+  const leads = values.map(lead);
+  if (fit(leads) && leads.some((l, i) => l !== values[i]))
+    return { label: "Type", parts: new Map(values.map((v, i) => [v, [leads[i].charAt(0).toUpperCase() + leads[i].slice(1), "", "", v] as Parts])) };
+  const g = groupValues(values);
+  return g ? { label: "Type", parts: g } : null;
+}
+
 /** a long option row as up to four short rows (element / version / size / style) that cascade */
 export function SplitSelect({
   values,
@@ -129,14 +177,20 @@ export function SplitSelect({
   onChange,
   labels,
   standard,
+  axis,
+  tr = (x: string) => x,
 }: {
   values: string[];
   current: string | undefined;
   onChange: (v: string) => void;
   labels: [string, string, string, string];
   standard: string;
+  /** a non-model option (size, covering, finish…): grouped by groupLong instead of split into element / size / style */
+  axis?: string;
+  /** translates a group name ("Round", "Square") */
+  tr?: (s: string) => string;
 }) {
-  const parts = useMemo(() => factorValues(values)!, [values]);
+  const parts = useMemo(() => (axis ? groupLong(values, axis)!.parts : factorValues(values)!), [values, axis]);
   const cur = (current && parts.get(current)) || parts.get(values[0])!;
   const choose = (i: number, val: string) => {
     const want = [...cur] as Parts;
@@ -159,7 +213,7 @@ export function SplitSelect({
         return (
           <div key={i} className="flex flex-col gap-3">
             <p className="text-[14px] uppercase leading-[1.3] tracking-[-0.04em] text-[#2b2b2b]">
-              {labels[i]}: <span className="normal-case">{cur[i] || standard}</span>
+              {labels[i]}: <span className="normal-case">{(i === 0 && axis ? tr(cur[i]) : cur[i]) || standard}</span>
             </p>
             <div className="flex flex-wrap items-center gap-2">
               {opts.map((o) => (
@@ -173,7 +227,7 @@ export function SplitSelect({
                     (o === cur[i] ? "border-[#1f1f1f] bg-[#1f1f1f] text-white" : "border-[#e2e2e2] text-black hover:border-dark")
                   }
                 >
-                  {o || standard}
+                  {(i === 0 && axis ? tr(o) : o) || standard}
                 </button>
               ))}
             </div>

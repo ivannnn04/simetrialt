@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "@/components/ui/Link";
 import { cn } from "@/lib/cn";
 import { useT } from "@/i18n/client";
-import { SplitSelect, factorValues } from "@/components/product/option-split";
+import { SplitSelect, factorValues, groupLong } from "@/components/product/option-split";
 import { term } from "@/i18n/dictionaries";
 import { SaveButton } from "@/components/catalogue/SaveButton";
 import type { ProductVariant, ProductView } from "@/lib/product-page";
@@ -211,6 +211,17 @@ export function ProductInfo({ product, variant, onSelect }: Props) {
                           ? [term(t, "Type"), term(t, "Version"), term(t, "Seats"), term(t, "Article")]
                           : [term(t, axis.key), term(t, "Version"), term(t, "Size"), term(t, "Style")]
                       }
+                      standard={term(t, "Standard")}
+                    />
+                  ) : !/^(model|version)$/i.test(axis.key) && rowValues(index).length > 16 && groupLong(rowValues(index), axis.key) ? (
+                    // long rows of sizes, coverings, finishes, colours: a group row (shape, depth, type), then the choice
+                    <SplitSelect
+                      values={rowValues(index)}
+                      current={variant.attrs[axis.key]}
+                      onChange={(v) => onSelect(axis.key, v)}
+                      axis={axis.key}
+                      tr={(x) => term(t, x)}
+                      labels={[term(t, groupLong(rowValues(index), axis.key)!.label), "", "", term(t, axis.key)]}
                       standard={term(t, "Standard")}
                     />
                   ) : (
