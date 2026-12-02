@@ -187,6 +187,7 @@ export const lt: Dictionary = {
     "fabric category": "Audinio kategorija",
     covering: "Apmušalas",
     upholstery: "Apmušalas",
+    component: "Komponentas",
     top: "Stalviršis",
     height: "Aukštis",
     option: "Variantas",

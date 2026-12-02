@@ -93,7 +93,7 @@ export function deriveVariant(p: { name: string; brand?: string | null; typology
 }
 
 /** Order of selector rows on the product page. */
-export const AXIS_ORDER = ["Model", "Size", "Height", "Version", "Frame", "Upholstery", "Colour", "Finish", "Top", "Colour temperature", "Dimming", "Fabric category", "Covering", "Material", "Option"];
+export const AXIS_ORDER = ["Component", "Model", "Size", "Height", "Version", "Frame", "Upholstery", "Colour", "Finish", "Top", "Colour temperature", "Dimming", "Fabric category", "Covering", "Material", "Option"];
 
 export function sortAxes(keys: string[]): string[] {
   return [...keys].sort((a, b) => {
