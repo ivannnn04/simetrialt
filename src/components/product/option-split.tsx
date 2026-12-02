@@ -124,6 +124,11 @@ function groupValues(values: string[]): Map<string, Parts> | null {
 
 /** numbers of a size value: "160 × 90 cm" → [160, 90]; "Ø 120 cm (h 75 cm)" → [120] */
 const sizeNumbers = (v: string) => (v.replace(/\(.*?\)/g, "").match(/\d+(?:[.,]\d+)?/g) ?? []).map((n) => Number(n.replace(",", ".")));
+/** smaller sizes first: by the first number, then the second */
+const bySize = (a: string, b: string) => {
+  const x = sizeNumbers(a), y = sizeNumbers(b);
+  return (x[0] ?? 0) - (y[0] ?? 0) || (x[1] ?? 0) - (y[1] ?? 0);
+};
 
 /**
  * Long rows of other options (sizes, coverings, finishes, colours: more than 16 choices) as two rows, a group then the
@@ -146,7 +151,7 @@ export function groupLong(values: string[], axis: string): { parts: Map<string, 
     };
     const shapes = values.map(shape);
     if (!/:depth$/i.test(axis) && fit(shapes) && shapes.filter((s) => s === "Other").length <= values.length / 4)
-      return { label: "Shape", parts: new Map(values.map((v, i) => [v, [shapes[i], "", "", v] as Parts])) };
+      return { label: "Shape", parts: new Map(values.map((v, i) => [v, [shapes[i], "", "", v] as Parts] as const).sort((x, y) => bySize(x[0], y[0]))) };
     // all rectangular: the depth (the smaller side) first, then the length
     const depth = values.map((v) => {
       if (/Ø|diam/i.test(v)) return "Round";
@@ -156,7 +161,7 @@ export function groupLong(values: string[], axis: string): { parts: Map<string, 
     if (depth.every(Boolean) && fit(depth)) {
       const order = Array.from(new Set(depth)).sort((x, y) => (parseFloat(x) || 1e9) - (parseFloat(y) || 1e9));
       const parts = new Map(values.map((v, i) => [v, [depth[i], "", "", v] as Parts]));
-      return { label: "Depth", parts: new Map([...parts].sort((x, y) => order.indexOf(x[1][0]) - order.indexOf(y[1][0]))) };
+      return { label: "Depth", parts: new Map([...parts].sort((x, y) => order.indexOf(x[1][0]) - order.indexOf(y[1][0]) || bySize(x[0], y[0]))) };
     }
     return null;
   }
@@ -216,7 +221,7 @@ export function SplitSelect({
   return (
     <div className="flex flex-col gap-5">
       {[0, 1, 2, 3].map((i) => {
-        const fits = values.filter((v) => [0, 1, 2, 3].filter((k) => k < i).every((k) => parts.get(v)![k] === cur[k]));
+        const fits = (axis ? Array.from(parts.keys()) : values).filter((v) => [0, 1, 2, 3].filter((k) => k < i).every((k) => parts.get(v)![k] === cur[k]));
         const opts = Array.from(new Set(fits.map((v) => parts.get(v)![i])));
         if (opts.length < 2 && !opts[0]) return null;
         return (
