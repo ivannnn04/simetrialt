@@ -186,7 +186,7 @@ export async function setProductsInStock(ids: string[], inStock: boolean): Promi
 /** Product photos that still point to another website (e.g. a supplier's), as distinct URLs. */
 async function externalPhotoUrls(take?: number): Promise<string[]> {
   const rows = await db.$queryRaw<{ url: string }[]>`
-    SELECT DISTINCT url FROM "ProductImage"
+    SELECT DISTINCT url FROM "ProductPhoto"
     WHERE url LIKE 'http%' AND url NOT LIKE '%.blob.vercel-storage.com/%'
     ORDER BY url ${take ? Prisma.sql`LIMIT ${take}` : Prisma.empty}`;
   return rows.map((r) => r.url);
@@ -194,7 +194,7 @@ async function externalPhotoUrls(take?: number): Promise<string[]> {
 
 async function countExternalPhotoUrls(): Promise<number> {
   const [{ n }] = await db.$queryRaw<{ n: number }[]>`
-    SELECT COUNT(DISTINCT url)::int AS n FROM "ProductImage" WHERE url LIKE 'http%' AND url NOT LIKE '%.blob.vercel-storage.com/%'`;
+    SELECT COUNT(DISTINCT url)::int AS n FROM "ProductPhoto" WHERE url LIKE 'http%' AND url NOT LIKE '%.blob.vercel-storage.com/%'`;
   return n;
 }
 
