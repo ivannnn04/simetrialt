@@ -27,7 +27,8 @@ CREATE TABLE "ProductPhoto" (
 
 -- groups (2+ variants) whose variants all have exactly the same photo list
 CREATE TEMP TABLE _sig ON COMMIT DROP AS
-  SELECT "productId", count(*)::int AS n, md5(string_agg(url || '|' || sort::text, '^' ORDER BY sort, id)) AS sig
+  SELECT "productId", count(*)::int AS n,
+         sum(hashtextextended(url || '|' || sort::text, 0)::numeric) AS sig   -- order-independent: no sorting of a million rows
   FROM "ProductImage" GROUP BY "productId";
 
 CREATE TEMP TABLE _shared ON COMMIT DROP AS
@@ -35,7 +36,7 @@ CREATE TEMP TABLE _shared ON COMMIT DROP AS
   FROM "Product" p LEFT JOIN _sig s ON s."productId" = p.id
   WHERE p."groupKey" IS NOT NULL
   GROUP BY p."groupKey"
-  HAVING count(*) > 1 AND count(DISTINCT coalesce(s.sig, '')) = 1 AND max(coalesce(s.n, 0)) > 0;
+  HAVING count(*) > 1 AND count(DISTINCT coalesce(s.sig, 0)) = 1 AND max(coalesce(s.n, 0)) > 0;
 
 -- shared photos: one copy per group (taken from its first variant, keeping the row ids)
 INSERT INTO "ProductPhoto"("id", "url", "alt", "sort", "groupKey", "productId")
