@@ -1,7 +1,9 @@
 import { Prisma } from "@prisma/client";
 import { unstable_cache } from "next/cache";
 import { db } from "@/lib/db";
-import { groupCards } from "@/lib/products";
+import { toCard, type ProductWithRelations } from "@/lib/products";
+import { formatPrice } from "@/lib/slug";
+import { deriveVariant } from "@/lib/variants";
 import type { FilterGroup } from "@/components/catalogue/Filters";
 import type { ProductCardData } from "@/components/catalogue/ProductCard";
 import { filterSamples, sampleCategoryName, sampleGroups, sampleToCard } from "@/data/sample-catalogue";
@@ -105,18 +107,31 @@ export async function loadCatalogue(sp: Search, opts: { saleOnly?: boolean; perP
     const categoryLabel = new Map(categories.map((c) => [c.slug, c.name]));
     activeCategory = category.length === 1 ? categoryLabel.get(category[0]) : undefined;
     total = paged.total;
-    const keys = paged.keys;
-    const products = keys.length
+    // only the first member of each group is read (name, photos, category); the options count, the lowest price and the
+    // stock flag were computed by the database for the whole group
+    const reps = paged.groups.length
       ? await db.product.findMany({
-          // the matching members of this page's groups: a group key, or the id of a row saved without one
-          where: { AND: [where, { OR: [{ groupKey: { in: keys } }, { groupKey: null, id: { in: keys } }] }] },
-          orderBy: SORTS[sort],
+          where: { id: { in: paged.groups.map((g) => g.rep) } },
           include: { category: true, images: { orderBy: { sort: "asc" }, take: 2 } },
         })
       : [];
-    const rank = new Map(keys.map((k, i) => [k, i]));
-    products.sort((a, b) => rank.get(a.groupKey ?? a.id)! - rank.get(b.groupKey ?? b.id)!);
-    cards = groupCards(products.map((p) => (p.groupKey ? p : { ...p, groupKey: p.id })));
+    const byId = new Map(reps.map((p) => [p.id, p]));
+    cards = paged.groups.flatMap((g) => {
+      const first = byId.get(g.rep);
+      if (!first) return [];
+      const card = toCard((first.groupKey ? first : { ...first, groupKey: first.id }) as ProductWithRelations);
+      if (g.n === 1) return [card];
+      const onSale = g.cheapSale != null && g.cheapSale < g.cheapPrice;
+      return [{
+        ...card,
+        name: deriveVariant(first).baseName || first.name,
+        options: g.n,
+        inStock: g.anyStock,
+        fromPrice: g.minEff !== g.maxEff,
+        price: formatPrice(g.cheapPrice, first.currency),
+        salePrice: onSale ? formatPrice(g.cheapSale!, first.currency) : null,
+      }];
+    });
   } else {
     // No published products yet: static catalogue so the filters, grid and pagination can be exercised.
     groups = sampleGroups(category, opts.saleOnly);
@@ -160,28 +175,56 @@ const GROUP_ORDER: Record<string, Prisma.Sql> = {
   name: Prisma.sql`MIN(p.name) ASC`,
 };
 
-/** The group keys of one catalogue page and the number of groups, computed by the database. */
-async function pageOfGroups(f: GroupFilter, sort: string, page: number, perPage: number): Promise<{ keys: string[]; total: number }> {
-  const cond: Prisma.Sql[] = [Prisma.sql`p.published = true`];
-  if (f.saleOnly) cond.push(Prisma.sql`p."salePriceCents" IS NOT NULL`);
-  if (f.category.length) cond.push(Prisma.sql`p."categoryId" IN (SELECT id FROM "Category" WHERE slug IN (${Prisma.join(f.category)}))`);
-  if (f.typology.length) cond.push(Prisma.sql`p.typology IN (${Prisma.join(f.typology)})`);
-  if (f.brand.length) cond.push(Prisma.sql`p.brand IN (${Prisma.join(f.brand)})`);
-  if (f.material.length) cond.push(Prisma.sql`p.material IN (${Prisma.join(f.material)})`);
-  if (f.display.length === 1) cond.push(Prisma.sql`p."inShowroom" = ${f.display[0] === "In showroom"}`);
-  if (f.availability.includes("In stock")) cond.push(Prisma.sql`p."inStock" = true`);
-  if (f.min) cond.push(Prisma.sql`p."priceCents" >= ${f.min * 100}`);
-  if (f.max) cond.push(Prisma.sql`p."priceCents" <= ${f.max * 100}`);
-  const whereSql = Prisma.join(cond, " AND ");
-  const [rows, [{ n }]] = await Promise.all([
-    db.$queryRaw<{ k: string }[]>`
-      SELECT COALESCE(p."groupKey", p.id) AS k FROM "Product" p WHERE ${whereSql}
-      GROUP BY 1 ORDER BY ${GROUP_ORDER[sort] ?? GROUP_ORDER.relevance}, 1
-      LIMIT ${perPage} OFFSET ${(page - 1) * perPage}`,
-    db.$queryRaw<{ n: number }[]>`SELECT COUNT(DISTINCT COALESCE(p."groupKey", p.id))::int AS n FROM "Product" p WHERE ${whereSql}`,
-  ]);
-  return { keys: rows.map((r) => r.k), total: n };
-}
+/** the order of the members of a group: the first one represents the group (as in the list order of the sort) */
+const REP_ORDER: Record<string, Prisma.Sql> = {
+  relevance: Prisma.sql`p."updatedAt" DESC`,
+  newest: Prisma.sql`p."createdAt" DESC`,
+  "price-asc": Prisma.sql`p."priceCents" ASC`,
+  "price-desc": Prisma.sql`p."priceCents" DESC`,
+  name: Prisma.sql`p.name ASC`,
+};
+const EFFECTIVE = Prisma.sql`(CASE WHEN p."salePriceCents" IS NOT NULL AND p."salePriceCents" < p."priceCents" THEN p."salePriceCents" ELSE p."priceCents" END)`;
+
+type PagedGroup = { k: string; rep: string; n: number; minEff: number; maxEff: number; cheapPrice: number; cheapSale: number | null; anyStock: boolean };
+
+/**
+ * One catalogue page: for each group its representative product, how many options it has, its lowest price and whether
+ * any option is in stock - all computed by the database, so a page reads 8 products however many variants the groups have.
+ * Cached for two minutes per filter / sort / page (tag "catalogue").
+ */
+const pageOfGroups = unstable_cache(
+  async (f: GroupFilter, sort: string, page: number, perPage: number): Promise<{ groups: PagedGroup[]; total: number }> => {
+    const cond: Prisma.Sql[] = [Prisma.sql`p.published = true`];
+    if (f.saleOnly) cond.push(Prisma.sql`p."salePriceCents" IS NOT NULL`);
+    if (f.category.length) cond.push(Prisma.sql`p."categoryId" IN (SELECT id FROM "Category" WHERE slug IN (${Prisma.join(f.category)}))`);
+    if (f.typology.length) cond.push(Prisma.sql`p.typology IN (${Prisma.join(f.typology)})`);
+    if (f.brand.length) cond.push(Prisma.sql`p.brand IN (${Prisma.join(f.brand)})`);
+    if (f.material.length) cond.push(Prisma.sql`p.material IN (${Prisma.join(f.material)})`);
+    if (f.display.length === 1) cond.push(Prisma.sql`p."inShowroom" = ${f.display[0] === "In showroom"}`);
+    if (f.availability.includes("In stock")) cond.push(Prisma.sql`p."inStock" = true`);
+    if (f.min) cond.push(Prisma.sql`p."priceCents" >= ${f.min * 100}`);
+    if (f.max) cond.push(Prisma.sql`p."priceCents" <= ${f.max * 100}`);
+    const whereSql = Prisma.join(cond, " AND ");
+    const [rows, [{ n }]] = await Promise.all([
+      db.$queryRaw<PagedGroup[]>`
+        SELECT COALESCE(p."groupKey", p.id) AS k,
+               (ARRAY_AGG(p.id ORDER BY ${REP_ORDER[sort] ?? REP_ORDER.relevance}, p.id))[1] AS rep,
+               COUNT(*)::int AS n,
+               MIN(${EFFECTIVE})::int AS "minEff",
+               MAX(${EFFECTIVE})::int AS "maxEff",
+               (ARRAY_AGG(p."priceCents" ORDER BY ${EFFECTIVE}, p.id))[1]::int AS "cheapPrice",
+               (ARRAY_AGG(p."salePriceCents" ORDER BY ${EFFECTIVE}, p.id))[1]::int AS "cheapSale",
+               BOOL_OR(p."inStock") AS "anyStock"
+        FROM "Product" p WHERE ${whereSql}
+        GROUP BY 1 ORDER BY ${GROUP_ORDER[sort] ?? GROUP_ORDER.relevance}, 1
+        LIMIT ${perPage} OFFSET ${(page - 1) * perPage}`,
+      db.$queryRaw<{ n: number }[]>`SELECT COUNT(DISTINCT COALESCE(p."groupKey", p.id))::int AS n FROM "Product" p WHERE ${whereSql}`,
+    ]);
+    return { groups: rows, total: n };
+  },
+  ["catalogue-page"],
+  { revalidate: 120, tags: ["catalogue"] }
+);
 
 /**
  * Filter lists (typologies, brands, materials, categories): they scan the whole catalogue, so they are cached

@@ -175,10 +175,21 @@ export async function loadProduct(slug: string): Promise<ProductView | null> {
           OR: [{ groupKey }, { id: product.id }, { groupKey: null, brand: product.brand, typology: product.typology }],
         },
         orderBy: [{ createdAt: "asc" }],
-        include: { images: { orderBy: { sort: "asc" } } },
       });
       await fillDescriptions(candidates);
-      const siblings = candidates.filter((c) => c.id === product.id || (c.groupKey ?? deriveVariant(c).groupKey) === groupKey);
+      // photos: the shared set of the group once, and the own rows of the variants that have them (not a copy per variant)
+      const photoRows = await db.productPhoto.findMany({
+        where: { OR: [{ groupKey }, { productId: { in: candidates.map((c) => c.id) } }] },
+        orderBy: { sort: "asc" },
+      });
+      const sharedPhotos = photoRows.filter((r) => r.groupKey === groupKey);
+      const ownPhotos = new Map<string, typeof photoRows>();
+      for (const r of photoRows) if (r.productId) ownPhotos.set(r.productId, [...(ownPhotos.get(r.productId) ?? []), r]);
+      const withImages = candidates.map((c) => ({
+        ...c,
+        images: (ownPhotos.get(c.id) ?? sharedPhotos).map((r) => ({ id: r.id, url: r.url, alt: c.name, sort: r.sort, productId: c.id })),
+      }));
+      const siblings = withImages.filter((c) => c.id === product.id || (c.groupKey ?? deriveVariant(c).groupKey) === groupKey);
       const toVariant = (v: (typeof siblings)[number]): ProductVariant => {
         const onSale = v.salePriceCents != null && v.salePriceCents < v.priceCents;
         const attrs = Object.keys(attrsOf(v.variantAttrs)).length ? attrsOf(v.variantAttrs) : deriveVariant(v).attrs;
