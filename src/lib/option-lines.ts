@@ -103,15 +103,17 @@ function foldRuns(lines: string[]): string[] {
   while (i < lines.length) {
     const run: Priced[] = [];
     const first = parse(lines[i]);
-    if (first) {
+    if (first && !first.price.includes("/")) {
       run.push(first);
       // grow the run while the lines keep sharing most of their text (the shared part may shrink a
       // little, e.g. "… – Fabric group 1/2/3" followed by "… – COM / COL")
       for (let j = i + 1; j < lines.length; j++) {
         const r = parse(lines[j]);
-        if (!r) break;
+        if (!r || r.price.includes("/")) break; // one line with several prices ("773 € / 868 €") is not folded into a run
         const t = [...run, r].map((x) => words(x.text));
-        const shared = t[0].slice(0, commonPrefix(t)).join(" ").length;
+        const pre = commonPrefix(t);
+        const suf = commonSuffix(t, pre);
+        const shared = t[0].slice(0, pre).join(" ").length + (suf ? t[0].slice(t[0].length - suf).join(" ").length : 0);
         const shortest = Math.min(...[...run, r].map((x) => x.text.length));
         if (shared < 12 || shared < shortest * 0.5 || !shortVars(t)) break;
         run.push(r);
@@ -142,6 +144,31 @@ function keepChosenSize(lines: string[], attrs: Record<string, string>): string[
   });
 }
 
+/**
+ * Options printed per numbered item ("Composition 1: …", "Composition 2: …", …): when the chosen variant is one of
+ * them (its attribute starts with "Composition 3"), the lines for the other numbers are dropped.
+ */
+function keepChosenNumbered(lines: string[], attrs: Record<string, string>): string[] {
+  const chosen = Object.values(attrs)
+    .map((v) => v.match(/^([^\W\d_][\w'’-]*(?: [^\W\d_][\w'’-]*)?)\s(\d{1,3})(?!\d)/u))
+    .filter((m): m is RegExpMatchArray => m !== null && /^(composition|kompozicija|konfigūracija|configuration)$/i.test(m[1]))
+    .map((m) => ({ word: m[1], n: m[2] }));
+  let out = lines;
+  for (const { word, n } of chosen) {
+    const esc = word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const family = new RegExp(`(?:^|[^\\p{L}])${esc} (\\d{1,3})(?!\\d)`, "gu");
+    const numbersOf = (l: string) => [...l.matchAll(family)].map((m) => m[1]);
+    const priced = out.filter((l) => parse(l));
+    if (!priced.some((l) => numbersOf(l).includes(n))) continue;
+    out = out.filter((l) => {
+      if (!parse(l)) return true;
+      const own = numbersOf(l);
+      return !own.length || own.includes(n);
+    });
+  }
+  return out;
+}
+
 export function compactOptions(text: string, attrs: Record<string, string> = {}): string {
   if (!text || !text.includes("•")) return text;
   const all = text.split("\n");
@@ -155,6 +182,6 @@ export function compactOptions(text: string, attrs: Record<string, string> = {})
     const next = all.slice(i + 1).find((x) => x.trim());
     return !(isBullet(prev) && isBullet(next));
   });
-  const out = foldRuns(keepChosenSize(lines, attrs));
+  const out = foldRuns(keepChosenNumbered(keepChosenSize(lines, attrs), attrs));
   return out.map((l, i) => (spaced && i > 0 && isBullet(l) && isBullet(out[i - 1]) ? `\n${l}` : l)).join("\n");
 }
