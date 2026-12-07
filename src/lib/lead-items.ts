@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import { fillDescriptions } from "@/lib/product-text";
 import { formatPrice } from "@/lib/slug";
 import { splitDescription } from "@/lib/product-page";
 
@@ -81,6 +82,7 @@ export async function loadLeadProducts(message: string, productSku: string | nul
     where: { sku: { in: skus } },
     include: { category: true, images: { orderBy: { sort: "asc" } } },
   });
+  await fillDescriptions(products);
   const bySku = new Map(products.map((p) => [p.sku ?? "", p]));
   return lines.map((l) => {
     const p = l.sku ? bySku.get(l.sku) : undefined;

@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { fillDescriptions } from "@/lib/product-text";
 import type { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { VAT_PCT, parseQuoteSections, quoteNumber } from "@/lib/quotes";
@@ -77,6 +78,7 @@ async function markProduct(id: string, scoroId: number, hash: string) {
 
 /** Creates or updates one product in Scoro. Returns the Scoro product id. */
 export async function syncProduct(c: ScoroConfig, p: ProductWithImages): Promise<{ id: number; action: "created" | "updated" | "linked" | "unchanged" }> {
+  await fillDescriptions([p]);
   const lang = c.lang || "eng";
   const code = productCode(p);
   const photos = imageUrls(p);

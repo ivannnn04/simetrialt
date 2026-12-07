@@ -1,4 +1,5 @@
 import { db, tryDb } from "@/lib/db";
+import { fillDescriptions } from "@/lib/product-text";
 import { formatPrice } from "@/lib/slug";
 import { SAMPLE_PRODUCTS, toCard } from "@/lib/products";
 import { NO_PHOTO_IMAGE, PLACEHOLDER_IMAGE, PRODUCT_PLACEHOLDER_IMAGE } from "@/lib/placeholder";
@@ -176,6 +177,7 @@ export async function loadProduct(slug: string): Promise<ProductView | null> {
         orderBy: [{ createdAt: "asc" }],
         include: { images: { orderBy: { sort: "asc" } } },
       });
+      await fillDescriptions(candidates);
       const siblings = candidates.filter((c) => c.id === product.id || (c.groupKey ?? deriveVariant(c).groupKey) === groupKey);
       const toVariant = (v: (typeof siblings)[number]): ProductVariant => {
         const onSale = v.salePriceCents != null && v.salePriceCents < v.priceCents;

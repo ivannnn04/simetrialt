@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import { fillDescriptions } from "@/lib/product-text";
 import { requireUser } from "@/lib/auth";
 import { formatPrice } from "@/lib/slug";
 import { attrsOf, deriveVariant } from "@/lib/variants";
@@ -19,6 +20,7 @@ export default async function ShowroomPage() {
     include: { category: true, images: { orderBy: { sort: "asc" }, take: 8 } },
     take: 2000,
   });
+  await fillDescriptions(products);
 
   const groups = new Map<string, typeof products>();
   for (const p of products) {

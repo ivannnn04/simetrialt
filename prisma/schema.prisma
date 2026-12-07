@@ -206,6 +206,13 @@ model ProductPhoto {
   @@index([url])
 }
 
+/// One description per design: variants of a group whose description is identical store "" in Product.description and the
+/// text lives here (read it through fillDescriptions in src/lib/product-text.ts).
+model ProductText {
+  groupKey    String @id
+  description String
+}
+
 // ---------- CRM ----------
 
 model Lead {

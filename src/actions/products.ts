@@ -12,6 +12,7 @@ import { deriveVariant } from "@/lib/variants";
 import { after } from "next/server";
 import { kickProductSync, queueDeactivations } from "@/lib/scoro/sync";
 import { ownPhotos } from "@/lib/product-photos";
+import { fillDescriptions } from "@/lib/product-text";
 
 function parsePriceCents(raw: string): number {
   const n = Number.parseFloat(raw.replace(",", "."));
@@ -130,7 +131,8 @@ export async function deleteProducts(_prev: BulkDeleteResult, formData: FormData
 /** Recomputes the variant group of every product from its name (used once after the variants feature shipped, or after bulk edits). */
 export async function regroupProducts(): Promise<{ products: number; groups: number }> {
   await requireEditor();
-  const products = await db.product.findMany({ select: { id: true, name: true, brand: true, typology: true, description: true, sku: true } });
+  const products = await db.product.findMany({ select: { id: true, name: true, brand: true, typology: true, description: true, groupKey: true, sku: true } });
+  await fillDescriptions(products);
   const keys = new Set<string>();
   for (const p of products) {
     const d = deriveVariant(p);
