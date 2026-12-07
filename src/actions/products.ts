@@ -11,6 +11,7 @@ import { Prisma } from "@prisma/client";
 import { deriveVariant } from "@/lib/variants";
 import { after } from "next/server";
 import { kickProductSync, queueDeactivations } from "@/lib/scoro/sync";
+import { ownPhotos } from "@/lib/product-photos";
 
 function parsePriceCents(raw: string): number {
   const n = Number.parseFloat(raw.replace(",", "."));
@@ -70,10 +71,11 @@ export async function saveProduct(id: string | null, formData: FormData) {
   const files = formData
     .getAll("images")
     .filter((f): f is File => f instanceof File && f.size > 0);
+  if (files.length) await ownPhotos(product.id);
   const existing = await db.productImage.count({ where: { productId: product.id } });
   for (const [i, file] of files.entries()) {
     const url = await saveImage(file);
-    await db.productImage.create({
+    await db.productPhoto.create({
       data: { productId: product.id, url, alt: name, sort: existing + i },
     });
   }
@@ -143,7 +145,12 @@ export async function regroupProducts(): Promise<{ products: number; groups: num
 
 export async function deleteProductImage(imageId: string, productId: string) {
   await requireEditor();
-  await db.productImage.delete({ where: { id: imageId } });
+  // the photo may be a shared one: give this variant its own copy first, then remove it from the copy
+  const img = await db.productImage.findFirst({ where: { id: imageId, productId } });
+  if (img) {
+    await ownPhotos(productId);
+    await db.productPhoto.deleteMany({ where: { productId, url: img.url, sort: img.sort } });
+  }
   revalidatePath(`/admin/products/${productId}`);
 }
 
@@ -210,7 +217,7 @@ export async function storeExternalPhotos(): Promise<{ stored: number; failed: s
       const src = queue.shift()!;
       try {
         const url = await storeRemoteImage(src);
-        await db.productImage.updateMany({ where: { url: src }, data: { url } });
+        await db.productPhoto.updateMany({ where: { url: src }, data: { url } });
         stored++;
       } catch (e) {
         failed.push(`${src}: ${e instanceof Error ? e.message : "klaida"}`);

@@ -26,6 +26,7 @@ import { extractSectionPriceList, extractTablePriceList } from "@/lib/pricelist-
 import { readCatalogueWithAI } from "@/lib/ai-catalogue";
 import { after } from "next/server";
 import { kickProductSync } from "@/lib/scoro/sync";
+import { setProductPhotos } from "@/lib/product-photos";
 
 /**
  * Catalogue import wizard: a supplier PDF catalogue (photos, descriptions, specifications) plus
@@ -782,8 +783,7 @@ export async function publishDraft(_prev: PublishResult | null | undefined, form
       {
         const urls = uploaded.filter((u): u is string => Boolean(u));
         if (urls.length > 0) {
-          await db.productImage.deleteMany({ where: { productId: product.id } });
-          await db.productImage.createMany({ data: urls.map((url, n) => ({ productId: product.id, url, alt: name, sort: n })) });
+          await setProductPhotos(product.id, urls.map((url) => ({ url, alt: name })));
         }
       }
     } catch (e) {
