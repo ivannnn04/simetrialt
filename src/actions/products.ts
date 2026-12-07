@@ -213,7 +213,7 @@ export async function storeExternalPhotos(): Promise<{ stored: number; failed: s
   const failed: string[] = [];
   let stored = 0;
   // one list per call (listing scans every photo row), then several photos at a time until the time is up
-  const queue = await externalPhotoUrls(60);
+  const queue = await externalPhotoUrls(160);
   const worker = async () => {
     while (queue.length && Date.now() - started < 30_000) {
       const src = queue.shift()!;
@@ -226,7 +226,7 @@ export async function storeExternalPhotos(): Promise<{ stored: number; failed: s
       }
     }
   };
-  await Promise.all(Array.from({ length: 4 }, worker));
+  await Promise.all(Array.from({ length: 10 }, worker));
   // photos that failed in this round stay external; they are not counted as left to copy
   const remaining = Math.max(0, (await countExternalPhotoUrls()) - failed.length);
   if (stored) {
