@@ -144,6 +144,17 @@ function keepChosenSize(lines: string[], attrs: Record<string, string>): string[
 
 export function compactOptions(text: string, attrs: Record<string, string> = {}): string {
   if (!text || !text.includes("•")) return text;
-  const lines = text.split("\n");
-  return foldRuns(keepChosenSize(lines, attrs)).join("\n");
+  const all = text.split("\n");
+  const isBullet = (l: string | undefined) => l !== undefined && BULLET.test(l);
+  // bullets separated by empty lines (as in the translated text): drop those empty lines while
+  // folding and put them back afterwards, so hidden / folded lines leave no gaps
+  const spaced = all.some((l, i) => !l.trim() && isBullet(all[i - 1]) && isBullet(all[i + 1]));
+  const lines = all.filter((l, i) => {
+    if (l.trim()) return true;
+    const prev = all.slice(0, i).reverse().find((x) => x.trim());
+    const next = all.slice(i + 1).find((x) => x.trim());
+    return !(isBullet(prev) && isBullet(next));
+  });
+  const out = foldRuns(keepChosenSize(lines, attrs));
+  return out.map((l, i) => (spaced && i > 0 && isBullet(l) && isBullet(out[i - 1]) ? `\n${l}` : l)).join("\n");
 }
