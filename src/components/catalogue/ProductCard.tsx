@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import Link from "@/components/ui/Link";
 import { useT } from "@/i18n/client";
 import { term } from "@/i18n/dictionaries";
@@ -7,6 +8,7 @@ import { cn } from "@/lib/cn";
 import { SaveButton } from "@/components/catalogue/SaveButton";
 import { toSavedProduct } from "@/lib/albums-store";
 import { NO_PHOTO_IMAGE } from "@/lib/placeholder";
+import { OptImage } from "@/components/ui/OptImage";
 
 export type ProductCardData = {
   id: string;
@@ -40,6 +42,8 @@ type Props = {
 /** Figma "product card": light panel, name/category top-left, heart top-right, price bottom-left. */
 export function ProductCard({ product, className, imageClassName, compact = false }: Props) {
   const t = useT();
+  // the hover photo is only requested once the pointer is on the card (saves one download per card)
+  const [hovered, setHovered] = useState(false);
   const onSale = Boolean(product.salePrice);
   const image = product.image ?? NO_PHOTO_IMAGE;
   // hover: the second photo fills the card; with a single photo that same photo is used; no photo: no hover photo
@@ -51,23 +55,21 @@ export function ProductCard({ product, className, imageClassName, compact = fals
         compact ? "bg-[#eeedeb]/75 p-[14px]" : "bg-[#f2f2f2] p-4",
         className
       )}
+      onPointerEnter={() => setHovered(true)}
     >
       <Link href={product.href} className="absolute inset-0" aria-label={product.name} />
       {image && (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={image}
-          alt=""
-          className={cn("pointer-events-none absolute inset-0 m-auto max-h-[62%] max-w-[85%] object-contain", imageClassName)}
-        />
+        <div className="pointer-events-none absolute inset-0 m-auto h-[62%] w-[85%]">
+          <OptImage src={image} alt="" sizes="(min-width: 1280px) 384px, (min-width: 640px) 33vw, 50vw" quality={75} lazy className={cn("object-contain", imageClassName)} />
+        </div>
       )}
       {/* Hover: the second (lifestyle) photo fades in over the card and the copy turns white */}
       {hoverImage && (
         <span
           aria-hidden
-          className="pointer-events-none absolute inset-0 bg-cover bg-center opacity-0 transition-opacity duration-500 ease-out group-hover:opacity-100"
-          style={{ backgroundImage: `url(${hoverImage})` }}
+          className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-500 ease-out group-hover:opacity-100"
         >
+          {hovered && <OptImage src={hoverImage} alt="" sizes="(min-width: 1280px) 384px, (min-width: 640px) 33vw, 50vw" quality={75} className="object-cover" />}
           <span className="absolute inset-0 bg-black/20" />
         </span>
       )}

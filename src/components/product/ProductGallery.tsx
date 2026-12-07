@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { cn } from "@/lib/cn";
+import { OptImage } from "@/components/ui/OptImage";
 
 type Props = { images: (string | null | undefined)[]; name: string };
 
@@ -36,7 +37,7 @@ export function ProductGallery({ images, name }: Props) {
         {images.map((src, i) => (
           <figure
             key={i}
-            className="flex aspect-[640/452] w-full shrink-0 snap-start items-center justify-center overflow-hidden bg-[#f2f2f2]"
+            className="relative flex aspect-[640/452] w-full shrink-0 snap-start items-center justify-center overflow-hidden bg-[#f2f2f2]"
           >
             {src ? (
               <button
@@ -45,14 +46,7 @@ export function ProductGallery({ images, name }: Props) {
                 className="size-full cursor-zoom-in"
                 aria-label={`Open photo ${i + 1} full screen`}
               >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={src}
-                  alt={i === 0 ? name : ""}
-                  draggable={false}
-                  loading={i < 2 ? "eager" : "lazy"}
-                  className="size-full object-cover"
-                />
+                <OptImage src={src} alt={i === 0 ? name : ""} sizes="(min-width: 993px) 50vw, 100vw" priority={i === 0} lazy={i > 1} className="object-cover" />
               </button>
             ) : null}
           </figure>
@@ -138,8 +132,7 @@ function Lightbox({ photos, name, start, onClose }: { photos: string[]; name: st
           touchX.current = null;
         }}
       >
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img key={photos[index]} src={photos[index]} alt={name} draggable={false} className="max-h-full max-w-full select-none object-contain" />
+        <div className="relative size-full"><OptImage key={photos[index]} src={photos[index]} alt={name} sizes="100vw" className="select-none object-contain" /></div>
         {count > 1 && (
           <>
             <button type="button" onClick={() => go(index - 1)} aria-label="Previous photo" className={cn(arrow, "left-2 md:left-6")}>
@@ -166,8 +159,7 @@ function Lightbox({ photos, name, start, onClose }: { photos: string[]; name: st
                 i === index ? "border-white opacity-100" : "border-transparent opacity-50 hover:opacity-90"
               )}
             >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={src} alt="" loading="lazy" draggable={false} className="size-full object-cover" />
+              <OptImage src={src} alt="" sizes="96px" quality={75} lazy className="object-cover" />
             </button>
           ))}
         </div>
