@@ -67,21 +67,6 @@ export async function loadCatalogue(sp: Search, opts: { saleOnly?: boolean; perP
   const sort = typeof sp.sort === "string" && sp.sort in SORTS ? sp.sort : "relevance";
   const page = Math.max(1, Number(sp.page) || 1);
 
-  const scope: Prisma.ProductWhereInput = {
-    published: true,
-    ...(opts.saleOnly ? { salePriceCents: { not: null } } : {}),
-    ...(category.length ? { category: { slug: { in: category } } } : {}),
-  };
-  const where: Prisma.ProductWhereInput = {
-    ...scope,
-    ...(typology.length ? { typology: { in: typology } } : {}),
-    ...(brand.length ? { brand: { in: brand } } : {}),
-    ...(material.length ? { material: { in: material } } : {}),
-    ...(display.length === 1 ? { inShowroom: display[0] === "In showroom" } : {}),
-    ...(availability.includes("In stock") ? { inStock: true } : {}),
-    ...(min || max ? { priceCents: { ...(min ? { gte: min * 100 } : {}), ...(max ? { lte: max * 100 } : {}) } } : {}),
-  };
-
   const hasProducts = (await countPublished()) > 0;
 
   let groups: FilterGroup[] = [];
