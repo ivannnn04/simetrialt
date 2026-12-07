@@ -172,6 +172,17 @@ const EFFECTIVE = Prisma.sql`(CASE WHEN p."salePriceCents" IS NOT NULL AND p."sa
 
 type PagedGroup = { k: string; rep: string; n: number; minEff: number; maxEff: number; cheapPrice: number; cheapSale: number | null; anyStock: boolean };
 
+const STAT_ORDER: Record<string, { order: Prisma.Sql; rep: Prisma.Sql }> = {
+  relevance: { order: Prisma.sql`s."maxUpdated" DESC`, rep: Prisma.sql`s."repRelevance"` },
+  newest: { order: Prisma.sql`s."maxCreated" DESC`, rep: Prisma.sql`s."repNewest"` },
+  "price-asc": { order: Prisma.sql`s."minPrice" ASC`, rep: Prisma.sql`s."repPriceAsc"` },
+  "price-desc": { order: Prisma.sql`s."maxPrice" DESC`, rep: Prisma.sql`s."repPriceDesc"` },
+  name: { order: Prisma.sql`s."minName" ASC`, rep: Prisma.sql`s."repName"` },
+};
+
+/** the filters the summary table can answer exactly (brand, typology and category are the same for a whole group) */
+const statCovers = (f: GroupFilter) => !f.saleOnly && !f.material.length && f.display.length !== 1 && !f.availability.length && !f.min && !f.max;
+
 /**
  * One catalogue page: for each group its representative product, how many options it has, its lowest price and whether
  * any option is in stock - all computed by the database, so a page reads 8 products however many variants the groups have.
@@ -179,6 +190,27 @@ type PagedGroup = { k: string; rep: string; n: number; minEff: number; maxEff: n
  */
 const pageOfGroups = unstable_cache(
   async (f: GroupFilter, sort: string, page: number, perPage: number): Promise<{ groups: PagedGroup[]; total: number }> => {
+    if (statCovers(f)) {
+      try {
+      // from the per-group summary table (kept up to date by the database): a few thousand rows, not the whole catalogue
+      const sc: Prisma.Sql[] = [Prisma.sql`TRUE`];
+      if (f.category.length) sc.push(Prisma.sql`s."categoryId" IN (SELECT id FROM "Category" WHERE slug IN (${Prisma.join(f.category)}))`);
+      if (f.typology.length) sc.push(Prisma.sql`s.typology IN (${Prisma.join(f.typology)})`);
+      if (f.brand.length) sc.push(Prisma.sql`s.brand IN (${Prisma.join(f.brand)})`);
+      const w = Prisma.join(sc, " AND ");
+      const o = STAT_ORDER[sort] ?? STAT_ORDER.relevance;
+      const [rows, [{ n }]] = await Promise.all([
+        db.$queryRaw<PagedGroup[]>`
+          SELECT s."groupKey" AS k, ${o.rep} AS rep, s.n, s."minEff", s."maxEff", s."cheapPrice", s."cheapSale", s."anyStock"
+          FROM "ProductGroupStat" s WHERE ${w}
+          ORDER BY ${o.order}, s."groupKey" LIMIT ${perPage} OFFSET ${(page - 1) * perPage}`,
+        db.$queryRaw<{ n: number }[]>`SELECT COUNT(*)::int AS n FROM "ProductGroupStat" s WHERE ${w}`,
+      ]);
+      return { groups: rows, total: n };
+      } catch (e) {
+        console.error("ProductGroupStat is not available, using the products directly:", e instanceof Error ? e.message : e);
+      }
+    }
     const cond: Prisma.Sql[] = [Prisma.sql`p.published = true`];
     if (f.saleOnly) cond.push(Prisma.sql`p."salePriceCents" IS NOT NULL`);
     if (f.category.length) cond.push(Prisma.sql`p."categoryId" IN (SELECT id FROM "Category" WHERE slug IN (${Prisma.join(f.category)}))`);
@@ -217,17 +249,42 @@ const pageOfGroups = unstable_cache(
  */
 const filterOptions = unstable_cache(
   async (category: string[], saleOnly: boolean) => {
+    try {
+      return await buildFilterOptions(category, saleOnly, !saleOnly);
+    } catch (e) {
+      if (saleOnly) throw e;
+      console.error("ProductGroupStat is not available, using the products directly:", e instanceof Error ? e.message : e);
+      return buildFilterOptions(category, saleOnly, false);
+    }
+  },
+  ["catalogue-filter-options"],
+  { revalidate: 300, tags: ["catalogue"] }
+);
+
+async function buildFilterOptions(category: string[], saleOnly: boolean, fromStat: boolean) {
+  {
     const scope: Prisma.ProductWhereInput = {
       published: true,
       ...(saleOnly ? { salePriceCents: { not: null } } : {}),
       ...(category.length ? { category: { slug: { in: category } } } : {}),
     };
+    // The per-group summary answers the normal catalogue (typologies, brands, "in stock"); the outlet list (sale prices only)
+    // is not in it and is asked of the products themselves.
+    const statScope = category.length
+      ? Prisma.sql`AND s."categoryId" IN (SELECT id FROM "Category" WHERE slug IN (${Prisma.join(category)}))`
+      : Prisma.empty;
     const [categories, typologies, brands, materials, stocked] = await Promise.all([
       db.category.findMany({ orderBy: { sort: "asc" }, where: { products: { some: { published: true } } }, select: { slug: true, name: true } }),
-      db.product.findMany({ where: { ...scope, typology: { not: null } }, distinct: ["typology"], select: { typology: true } }),
-      db.product.findMany({ where: { ...scope, brand: { not: null } }, distinct: ["brand"], select: { brand: true } }),
+      fromStat
+        ? db.$queryRaw<{ v: string }[]>`SELECT DISTINCT s.typology AS v FROM "ProductGroupStat" s WHERE s.typology IS NOT NULL ${statScope}`
+        : db.product.findMany({ where: { ...scope, typology: { not: null } }, distinct: ["typology"], select: { typology: true } }).then((r) => r.map((x) => ({ v: x.typology! }))),
+      fromStat
+        ? db.$queryRaw<{ v: string }[]>`SELECT DISTINCT s.brand AS v FROM "ProductGroupStat" s WHERE s.brand IS NOT NULL ${statScope}`
+        : db.product.findMany({ where: { ...scope, brand: { not: null } }, distinct: ["brand"], select: { brand: true } }).then((r) => r.map((x) => ({ v: x.brand! }))),
       db.product.groupBy({ by: ["material"], where: { ...scope, material: { not: null } }, _count: { _all: true }, orderBy: { _count: { material: "desc" } } }),
-      db.product.count({ where: { ...scope, inStock: true } }),
+      fromStat
+        ? db.$queryRaw<{ n: number }[]>`SELECT COUNT(*)::int AS n FROM "ProductGroupStat" s WHERE s."anyStock" ${statScope}`.then((r) => r[0].n)
+        : db.product.count({ where: { ...scope, inStock: true } }),
     ]);
     // the material filter is useful only for short, shared values ("brass", "oak"), not for whole specification lines
     const materialOptions = materials
@@ -238,12 +295,10 @@ const filterOptions = unstable_cache(
       .sort((a, b) => a.localeCompare(b));
     return {
       categories,
-      typologies: typologies.map((t) => t.typology!).filter(Boolean),
-      brands: brands.map((b) => b.brand!).filter(Boolean),
+      typologies: typologies.map((t) => t.v).filter(Boolean),
+      brands: brands.map((b) => b.v).filter(Boolean),
       materialOptions,
-      stocked,
+      stocked: stocked > 0,
     };
-  },
-  ["catalogue-filter-options"],
-  { revalidate: 300, tags: ["catalogue"] }
-);
+  }
+}

@@ -213,6 +213,35 @@ model ProductText {
   description String
 }
 
+/// One row per variant group, kept up to date by triggers on "Product" (see the product_group_stat migration); the catalogue
+/// list is sorted and paged from it. Read with raw SQL.
+model ProductGroupStat {
+  groupKey     String   @id
+  n            Int
+  brand        String?
+  typology     String?
+  categoryId   String?
+  repRelevance String
+  repNewest    String
+  repPriceAsc  String
+  repPriceDesc String
+  repName      String
+  maxUpdated   DateTime
+  maxCreated   DateTime
+  minPrice     Int
+  maxPrice     Int
+  minName      String
+  minEff       Int
+  maxEff       Int
+  cheapPrice   Int
+  cheapSale    Int?
+  anyStock     Boolean
+
+  @@index([brand])
+  @@index([typology])
+  @@index([categoryId])
+}
+
 // ---------- CRM ----------
 
 model Lead {
