@@ -783,7 +783,7 @@ export async function publishDraft(_prev: PublishResult | null | undefined, form
       {
         const urls = uploaded.filter((u): u is string => Boolean(u));
         if (urls.length > 0) {
-          await setProductPhotos(product.id, urls.map((url) => ({ url, alt: name })));
+          await setProductPhotos(product.id, urls.map((url) => ({ url })));
         }
       }
     } catch (e) {

@@ -76,7 +76,7 @@ export async function saveProduct(id: string | null, formData: FormData) {
   for (const [i, file] of files.entries()) {
     const url = await saveImage(file);
     await db.productPhoto.create({
-      data: { productId: product.id, url, alt: name, sort: existing + i },
+      data: { productId: product.id, url, sort: existing + i },
     });
   }
 

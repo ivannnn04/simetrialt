@@ -196,7 +196,6 @@ model ProductImage {
 model ProductPhoto {
   id        String   @id @default(cuid())
   url       String
-  alt       String   @default("")
   sort      Int      @default(0)
   groupKey  String?
   product   Product? @relation(fields: [productId], references: [id], onDelete: Cascade)
