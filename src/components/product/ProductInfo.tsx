@@ -1,5 +1,6 @@
 "use client";
 
+import { compactOptions } from "@/lib/option-lines";
 import { useEffect, useRef, useState } from "react";
 import Link from "@/components/ui/Link";
 import { cn } from "@/lib/cn";
@@ -194,7 +195,7 @@ export function ProductInfo({ product, variant, onSelect }: Props) {
                 </p>
               )}
             </div>
-            <Description key={variant.id} text={variant.description} more={p.readMore} less={p.readLess} />
+            <Description key={variant.id} text={compactOptions(variant.description, variant.attrs)} more={p.readMore} less={p.readLess} />
           </div>
 
           {product.axes.length > 0 && (
