@@ -9,6 +9,10 @@
 
 BEGIN;
 
+-- fail loudly (instead of hanging) if another session holds a lock on Product for too long
+SET LOCAL lock_timeout = '30s';
+SET LOCAL statement_timeout = 0;
+
 CREATE TABLE "ProductPhoto" (
   "id"        TEXT NOT NULL,
   "url"       TEXT NOT NULL,
@@ -59,19 +63,15 @@ CREATE VIEW "ProductImage" AS
   WHERE pp."groupKey" IS NOT NULL
     AND NOT EXISTS (SELECT 1 FROM "ProductPhoto" o WHERE o."productId" = p.id);
 
--- the view must show exactly what the table showed: same (product, url, position) rows
+-- the view must show exactly what the table showed: same number of rows and the same (product, url, position) content
+-- (a count plus an order-independent checksum over every row; one pass over each, constant memory)
 DO $$
-DECLARE a bigint; b bigint; d bigint;
+DECLARE a_n bigint; a_h numeric; b_n bigint; b_h numeric;
 BEGIN
-  SELECT count(*) INTO a FROM "ProductImage_old";
-  SELECT count(*) INTO b FROM "ProductImage";
-  SELECT count(*) INTO d FROM (
-    (SELECT "productId", url, sort FROM "ProductImage_old" EXCEPT ALL SELECT "productId", url, sort FROM "ProductImage")
-    UNION ALL
-    (SELECT "productId", url, sort FROM "ProductImage" EXCEPT ALL SELECT "productId", url, sort FROM "ProductImage_old")
-  ) x;
-  IF a <> b OR d <> 0 THEN
-    RAISE EXCEPTION 'ProductImage view differs from the old table: % rows vs % rows, % differing', a, b, d;
+  SELECT count(*), coalesce(sum(hashtextextended("productId" || '|' || url || '|' || sort::text, 0)::numeric), 0) INTO a_n, a_h FROM "ProductImage_old";
+  SELECT count(*), coalesce(sum(hashtextextended("productId" || '|' || url || '|' || sort::text, 0)::numeric), 0) INTO b_n, b_h FROM "ProductImage";
+  IF a_n <> b_n OR a_h <> b_h THEN
+    RAISE EXCEPTION 'ProductImage view differs from the old table: % rows vs % rows (checksums % / %)', a_n, b_n, a_h, b_h;
   END IF;
 END $$;
 
