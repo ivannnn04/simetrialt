@@ -26,6 +26,9 @@ export type ProductVariant = {
   attrs: Record<string, string>;
   description: string;
   details: ProductDetail[];
+  /** the description / photos are the page's own (`ProductView.description` / `images`): sent once, not once per variant */
+  sameDescription?: boolean;
+  sameImages?: boolean;
   material: string;
   /** available from stock; quantity when known */
   inStock?: boolean;
@@ -254,12 +257,21 @@ export async function loadProduct(slug: string): Promise<ProductView | null> {
           } as { key: string; values: string[]; colours?: (string | null)[]; standard?: number };
         })
         .filter((a) => a.values.length > 1 || variants.length === 1);
-      const related = await db.product.findMany({
-        where: { published: true, id: { notIn: siblings.map((s) => s.id) }, ...(product.categoryId ? { categoryId: product.categoryId } : {}) },
-        orderBy: { updatedAt: "desc" },
-        take: 12,
-        include: { category: true, images: { orderBy: { sort: "asc" }, take: 2 } },
-      });
+      // related designs: the most recently updated groups of the same category (from the per-group summary; the products themselves if it is missing)
+      let related = await (product.categoryId
+        ? db.$queryRaw<{ rep: string }[]>`
+            SELECT "repRelevance" AS rep FROM "ProductGroupStat" WHERE "categoryId" = ${product.categoryId} AND "groupKey" <> ${groupKey}
+            ORDER BY "maxUpdated" DESC LIMIT 6`
+            .then((rows) => (rows.length ? db.product.findMany({ where: { id: { in: rows.map((r) => r.rep) } }, include: { category: true, images: { orderBy: { sort: "asc" }, take: 2 } } }).then((ps) => rows.map((r) => ps.find((x) => x.id === r.rep)!).filter(Boolean)) : []))
+            .catch(() => null)
+        : Promise.resolve([]));
+      if (related === null)
+        related = await db.product.findMany({
+          where: { published: true, id: { notIn: siblings.map((s) => s.id) }, ...(product.categoryId ? { categoryId: product.categoryId } : {}) },
+          orderBy: { updatedAt: "desc" },
+          take: 12,
+          include: { category: true, images: { orderBy: { sort: "asc" }, take: 2 } },
+        });
       // one related card per group
       const seen = new Set<string>();
       const relatedCards = related.filter((r) => { const k = r.groupKey ?? r.id; if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 6);
@@ -284,6 +296,18 @@ export async function loadProduct(slug: string): Promise<ProductView | null> {
           });
           if (pics.some(Boolean)) axis.colours = axis.values.map((_, k) => pics[k] ?? axis.colours?.[k] ?? null);
         }
+      // a design with hundreds of variants shares one description and one set of photos: send them once
+      for (const v of variants) {
+        if (v === current) continue;
+        if (current.description && v.description === current.description) {
+          v.description = "";
+          v.sameDescription = true;
+        }
+        if (v.images.length && JSON.stringify(v.images) === JSON.stringify(current.images)) {
+          v.images = [];
+          v.sameImages = true;
+        }
+      }
       const minPrice = Math.min(...variants.map((v) => v.priceCents));
       const samePrice = variants.every((v) => v.priceCents === minPrice);
       return {

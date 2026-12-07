@@ -13,7 +13,12 @@ import type { ProductView } from "@/lib/product-page";
  */
 export function ProductDetails({ product, crumbs, staff = false }: { product: ProductView; crumbs: React.ReactNode; staff?: boolean }) {
   const [selectedId, setSelectedId] = useState(product.id);
-  const variant = useMemo(() => product.variants.find((v) => v.id === selectedId) ?? product.variants[0], [product.variants, selectedId]);
+  const variant = useMemo(() => {
+    const v = product.variants.find((x) => x.id === selectedId) ?? product.variants[0];
+    // variants that share the page's description / photos carry only a flag (a design can have hundreds of variants)
+    if (!v.sameDescription && !v.sameImages) return v;
+    return { ...v, description: v.sameDescription ? product.description : v.description, images: v.sameImages ? product.images : v.images };
+  }, [product.variants, product.description, product.images, selectedId]);
 
   const select = (axis: string, value: string) => {
     // prefer the variant that keeps every other current choice; otherwise the first with this value
