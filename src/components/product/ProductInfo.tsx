@@ -146,15 +146,6 @@ export function ProductInfo({ product, variant, onSelect }: Props) {
   // the variant's own details (dimensions, materials…) plus the brand's colour / material card
   const swatchRows = product.details.filter((d) => d.swatches?.length);
   const details = [...(variant.details.length ? variant.details : product.details.filter((d) => !d.swatches)), ...swatchRows];
-  /** photo swatches only make sense when the variants actually have different photos */
-  const distinctPhotos = new Set(product.variants.map((v) => v.image ?? "")).size > 1;
-  /** a swatch shows the photo of the variant that has this value (keeping the other choices where possible) */
-  const swatchFor = (axis: string, value: string) => {
-    const wanted = { ...variant.attrs, [axis]: value };
-    const exact = product.variants.find((v) => Object.entries(wanted).every(([k, val]) => v.attrs[k] === val));
-    return (exact ?? product.variants.find((v) => v.attrs[axis] === value))?.image ?? null;
-  };
-
   return (
     <div className="flex w-full flex-col gap-11 py-10">
       <div className="flex w-full flex-col gap-9">
@@ -245,25 +236,7 @@ export function ProductInfo({ product, variant, onSelect }: Props) {
                     {(valuesFor(index).length ? valuesFor(index) : axis.values).map((value) => {
                       const active = variant.attrs[axis.key] === value;
                       const dot = axis.colours?.[axis.values.indexOf(value)] ?? null;
-                      const swatch = axis.key === "Colour" && distinctPhotos ? swatchFor(axis.key, value) : null;
-                      return swatch ? (
-                        <button
-                          key={value}
-                          type="button"
-                          title={value}
-                          aria-label={value}
-                          aria-pressed={active}
-                          onClick={() => onSelect(axis.key, value)}
-                          className={cn(
-                            "flex h-[81px] w-[61px] items-center justify-center bg-[#f2f2f2] p-2 transition-[border-color,filter] duration-300",
-                            "border-b-2",
-                            active ? "border-brand" : "border-transparent hover:border-line"
-                          )}
-                        >
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img src={swatch} alt="" className="size-full object-contain" />
-                        </button>
-                      ) : (
+                      return (
                         <button
                           key={value}
                           type="button"
