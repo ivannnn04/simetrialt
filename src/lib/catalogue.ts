@@ -2,7 +2,7 @@ import { Prisma } from "@prisma/client";
 import { unstable_cache } from "next/cache";
 import { db } from "@/lib/db";
 import { toCard, type ProductWithRelations } from "@/lib/products";
-import { formatPrice } from "@/lib/slug";
+import { formatPrice, shopPrice } from "@/lib/slug";
 import { deriveVariant } from "@/lib/variants";
 import type { FilterGroup } from "@/components/catalogue/Filters";
 import type { ProductCardData } from "@/components/catalogue/ProductCard";
@@ -113,7 +113,7 @@ export async function loadCatalogue(sp: Search, opts: { saleOnly?: boolean; perP
         options: g.n,
         inStock: g.anyStock,
         fromPrice: g.minEff !== g.maxEff,
-        price: formatPrice(g.cheapPrice, first.currency),
+        price: shopPrice(g.cheapPrice, first.currency),
         salePrice: onSale ? formatPrice(g.cheapSale!, first.currency) : null,
       }];
     });

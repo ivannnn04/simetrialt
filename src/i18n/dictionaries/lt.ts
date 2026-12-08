@@ -823,6 +823,7 @@ export const lt: Dictionary = {
     decrease: "Sumažinti kiekį",
     increase: "Padidinti kiekį",
     addToCart: "Įdėti į krepšelį",
+    onRequest: "Kaina pagal užklausą",
     added: "Įdėta į krepšelį",
     inquire: "Užklausti",
     readMore: "Skaityti daugiau",

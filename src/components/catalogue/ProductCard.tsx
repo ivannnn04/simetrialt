@@ -104,7 +104,7 @@ export function ProductCard({ product, className, imageClassName, compact = fals
           </>
         ) : (
           <span className={cn("text-black transition-colors duration-300", compact ? "text-[13px] font-light leading-none" : "text-[16px] leading-[1.3] tracking-[-0.04em]", hoverImage && "group-hover:text-white")}>
-            {product.fromPrice ? `${t.product.from} ${product.price}` : product.price}
+            {!product.price ? t.product.onRequest : product.fromPrice ? `${t.product.from} ${product.price}` : product.price}
           </span>
         )}
         </span>

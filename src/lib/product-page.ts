@@ -1,6 +1,6 @@
 import { db, tryDb } from "@/lib/db";
 import { fillDescriptions } from "@/lib/product-text";
-import { formatPrice } from "@/lib/slug";
+import { shopPrice } from "@/lib/slug";
 import { SAMPLE_PRODUCTS, toCard } from "@/lib/products";
 import { NO_PHOTO_IMAGE, PLACEHOLDER_IMAGE, PRODUCT_PLACEHOLDER_IMAGE } from "@/lib/placeholder";
 import { SAMPLE_CATALOGUE, sampleToCard, type SampleProduct } from "@/data/sample-catalogue";
@@ -168,7 +168,7 @@ export async function loadProduct(slug: string): Promise<ProductView | null> {
   }
   if (product) {
     try {
-      const price = (c: number) => formatPrice(c, product.currency);
+      const price = (c: number) => shopPrice(c, product.currency);
       // the group: this product plus every published sibling with the same key (derived on the fly for older rows)
       const groupKey = product.groupKey ?? deriveVariant(product).groupKey;
       // siblings by stored key, plus older rows (no key yet) whose derived key matches: same brand and typology narrows them down

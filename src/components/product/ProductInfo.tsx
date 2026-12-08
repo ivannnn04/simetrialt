@@ -110,7 +110,8 @@ export function ProductInfo({ product, variant, onSelect }: Props) {
   const [openDetail, setOpenDetail] = useState<number | null>(0);
   const [added, setAdded] = useState(false);
 
-  const price = variant.price;
+  const hasPrice = variant.priceCents > 0;
+  const price = hasPrice ? variant.price : p.onRequest;
   /** values of a selector row that exist together with the choices made in the rows above it */
   const valuesFor = (index: number) => {
     const above = product.axes.slice(0, index).map((a) => a.key);
@@ -326,6 +327,7 @@ export function ProductInfo({ product, variant, onSelect }: Props) {
           )}
 
 
+          {hasPrice && (
           <div className="flex h-[45px] items-center gap-2">
             <button
               type="button"
@@ -347,9 +349,11 @@ export function ProductInfo({ product, variant, onSelect }: Props) {
               <PlusIcon />
             </button>
           </div>
+          )}
         </div>
 
         <div className="flex w-full items-center gap-3">
+          {hasPrice && (
           <button
             type="button"
             onClick={() => setAdded(true)}
@@ -360,6 +364,7 @@ export function ProductInfo({ product, variant, onSelect }: Props) {
           >
             {added ? p.added : p.addToCart}
           </button>
+          )}
           <Link
             href={`/contact?product=${encodeURIComponent(inquiry)}${variant.sku ? `&sku=${encodeURIComponent(variant.sku)}` : ""}`}
             className="flex h-[39px] flex-1 items-center justify-center bg-dark px-8 py-[11px] text-[14px] font-semibold leading-none tracking-[-0.04em] text-white transition-colors duration-300 hover:bg-accent"

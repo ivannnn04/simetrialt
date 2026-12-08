@@ -1,6 +1,6 @@
 import type { Category, Product, ProductImage } from "@prisma/client";
 import { db, tryDb } from "@/lib/db";
-import { formatPrice } from "@/lib/slug";
+import { formatPrice, shopPrice } from "@/lib/slug";
 import { deriveVariant } from "@/lib/variants";
 import type { ProductCardData } from "@/components/catalogue/ProductCard";
 
@@ -13,7 +13,7 @@ export function toCard(p: ProductWithRelations): ProductCardData {
     // a variant ("Campus – Chair, upholstered seat, …") shows its product name; the options are on the product page
     name: p.groupKey ? deriveVariant(p).baseName || p.name : p.name,
     category: p.typology || (p.category?.name ?? ""),
-    price: formatPrice(p.priceCents, p.currency),
+    price: shopPrice(p.priceCents, p.currency),
     salePrice: onSale ? formatPrice(p.salePriceCents!, p.currency) : null,
     discount: onSale && p.priceCents > 0 ? Math.round((1 - p.salePriceCents! / p.priceCents) * 100) : null,
     href: `/catalogue/${p.slug}`,
@@ -47,7 +47,7 @@ export function groupCards(products: ProductWithRelations[]): ProductCardData[] 
       options: members.length,
       inStock: members.some((m) => m.inStock),
       fromPrice: !samePrice,
-      price: formatPrice(cheapest.priceCents, cheapest.currency),
+      price: shopPrice(cheapest.priceCents, cheapest.currency),
       salePrice: cheapest.salePriceCents != null && cheapest.salePriceCents < cheapest.priceCents ? formatPrice(cheapest.salePriceCents, cheapest.currency) : null,
     };
   });
