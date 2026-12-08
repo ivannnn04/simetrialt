@@ -293,11 +293,17 @@ export function ProductInfo({ product, variant, onSelect }: Props) {
                           aria-checked={on}
                           onClick={() => setTicked((x) => ({ ...x, [extraKey(o)]: !on }))}
                           className={cn(
-                            "flex w-full items-start gap-3 border p-[10px] text-left text-[14px] leading-[1.3] tracking-[-0.04em] transition-colors duration-300",
-                            on ? "border-[#1f1f1f] bg-[#1f1f1f] text-white" : "border-[#e2e2e2] text-black hover:border-dark"
+                            "flex w-full items-start gap-3 border p-[10px] text-left text-[14px] leading-[1.3] tracking-[-0.04em] text-black",
+                            on ? "border-[#1f1f1f]" : "border-[#e2e2e2] hover:border-dark"
                           )}
                         >
-                          <span aria-hidden className={cn("mt-[2px] size-4 shrink-0 border", on ? "border-white bg-white" : "border-[#9a9a9a]")} />
+                          <span aria-hidden className={cn("mt-[2px] flex size-4 shrink-0 items-center justify-center border", on ? "border-[#1f1f1f] bg-[#1f1f1f]" : "border-[#9a9a9a]")}>
+                            {on && (
+                              <svg viewBox="0 0 12 12" className="size-3" fill="none" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                <path d="M2.5 6.2 5 8.7l4.5-5" />
+                              </svg>
+                            )}
+                          </span>
                           <span className="flex-1">{o.note ? `${o.label} · ${o.note}` : o.label}</span>
                           {o.price && <span className="shrink-0 tabular-nums">{o.price}</span>}
                         </button>
