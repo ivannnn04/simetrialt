@@ -824,6 +824,8 @@ export const lt: Dictionary = {
     increase: "Padidinti kiekį",
     addToCart: "Įdėti į krepšelį",
     onRequest: "Kaina pagal užklausą",
+    extras: "Priedai",
+    totalWithExtras: "Iš viso su priedais",
     added: "Įdėta į krepšelį",
     inquire: "Užklausti",
     readMore: "Skaityti daugiau",

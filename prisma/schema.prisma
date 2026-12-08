@@ -151,6 +151,7 @@ model Product {
   categoryId     String?
   images         ProductImage[]
   photos         ProductPhoto[]
+  options        ProductOption[]
   savedIn        CollectionItem[]
   quoteItems     QuoteItem[]
   /**
@@ -204,6 +205,23 @@ model ProductPhoto {
   @@index([productId])
   @@index([groupKey])
   @@index([url])
+}
+
+/// Priced extras (cushions, covers, feet, surcharges…) the buyer ticks on the product page. groupKey = every variant of the
+/// design, productId = that variant only. priceCents < 0 is a discount, NULL a percentage / on request (see note).
+model ProductOption {
+  id         String   @id @default(cuid())
+  groupKey   String?
+  product    Product? @relation(fields: [productId], references: [id], onDelete: Cascade)
+  productId  String?
+  section    String   @default("")
+  label      String
+  priceCents Int?
+  note       String   @default("")
+  sort       Int      @default(0)
+
+  @@index([groupKey])
+  @@index([productId])
 }
 
 /// One description per design: variants of a group whose description is identical store "" in Product.description and the

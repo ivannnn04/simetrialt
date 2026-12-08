@@ -562,6 +562,8 @@ export const en = {
     increase: "Increase quantity",
     addToCart: "Add to cart",
     onRequest: "Price on request",
+    extras: "Extras",
+    totalWithExtras: "Total with extras",
     added: "Added to cart",
     inquire: "Inquire",
     readMore: "Read more",

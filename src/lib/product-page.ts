@@ -12,6 +12,9 @@ import { colourChip, COLOUR_AXES } from "@/lib/colour-chip";
 /** value for an option a variant does not have (translated like any option value) */
 const STANDARD_OPTION = "Standard";
 
+/** a priced extra the buyer can tick (cushion, cover, feet, surcharge…); price is "" when it is a percentage / on request */
+export type ProductOptionView = { section: string; label: string; price: string; priceCents: number | null; note: string };
+
 export type ProductVariant = {
   /** product id of this variant (each variant is its own SKU-level product) */
   id: string;
@@ -29,6 +32,8 @@ export type ProductVariant = {
   /** the description / photos are the page's own (`ProductView.description` / `images`): sent once, not once per variant */
   sameDescription?: boolean;
   sameImages?: boolean;
+  /** extras that only this variant offers (the rest are `ProductView.options`) */
+  ownOptions?: ProductOptionView[];
   material: string;
   /** available from stock; quantity when known */
   inStock?: boolean;
@@ -48,6 +53,8 @@ export type ProductView = {
   description: string;
   /** gallery, first image is the product cut-out on a light surface */
   images: (string | null)[];
+  /** extras every variant of the design offers */
+  options: ProductOptionView[];
   colorLabel: string;
   /** this product and its siblings (same group); the product itself is always included */
   variants: ProductVariant[];
@@ -123,6 +130,7 @@ function fromSample(p: SampleProduct): ProductView {
     oldPrice: onSale ? eur(p.priceCents) : undefined,
     description: DESCRIPTION,
     images: defaultImages(),
+    options: [],
     colorLabel: "Red",
     variants: defaultVariants(p.id, onSale ? eur(p.salePriceCents!) : `From ${eur(p.priceCents)}`, DESCRIPTION, p.material),
     axes: defaultAxes(),
@@ -145,6 +153,7 @@ function fromSampleCard(card: ProductCardData): ProductView {
     oldPrice: card.salePrice ? card.price : undefined,
     description: DESCRIPTION,
     images: defaultImages(),
+    options: [],
     colorLabel: "Red",
     variants: defaultVariants(card.id, card.salePrice ?? `From ${card.price}`, DESCRIPTION, "Metal"),
     axes: defaultAxes(),
@@ -185,6 +194,18 @@ export async function loadProduct(slug: string): Promise<ProductView | null> {
         where: { OR: [{ groupKey }, { productId: { in: candidates.map((c) => c.id) } }] },
         orderBy: { sort: "asc" },
       });
+      const optRows = await db.productOption.findMany({
+        where: { OR: [{ groupKey }, { productId: { in: candidates.map((c) => c.id) } }] },
+        orderBy: [{ sort: "asc" }],
+      });
+      const optView = (r: (typeof optRows)[number]): ProductOptionView => ({
+        section: r.section,
+        label: r.label,
+        priceCents: r.priceCents,
+        price: r.priceCents != null ? (r.priceCents < 0 ? `−${shopPrice(-r.priceCents, product.currency)}` : `+${shopPrice(r.priceCents, product.currency)}`) : "",
+        note: r.note,
+      });
+      const groupOptions = optRows.filter((r) => r.groupKey === groupKey).map(optView);
       const sharedPhotos = photoRows.filter((r) => r.groupKey === groupKey);
       const ownPhotos = new Map<string, typeof photoRows>();
       for (const r of photoRows) if (r.productId) ownPhotos.set(r.productId, [...(ownPhotos.get(r.productId) ?? []), r]);
@@ -217,6 +238,7 @@ export async function loadProduct(slug: string): Promise<ProductView | null> {
           material: v.material ?? "",
           inStock: v.inStock,
           stockQty: v.stockQty,
+          ownOptions: optRows.some((r) => r.productId === v.id) ? optRows.filter((r) => r.productId === v.id).map(optView) : undefined,
         };
       };
       const variants = siblings.map(toVariant);
@@ -323,6 +345,7 @@ export async function loadProduct(slug: string): Promise<ProductView | null> {
         oldPrice: onSale ? price(product.priceCents) : undefined,
         description: current.description,
         images: current.images,
+        options: groupOptions,
         colorLabel: current.attrs.Colour ?? current.label,
         variants,
         axes,

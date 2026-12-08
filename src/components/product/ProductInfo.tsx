@@ -7,6 +7,7 @@ import { cn } from "@/lib/cn";
 import { useT } from "@/i18n/client";
 import { SplitSelect, factorValues, groupLong } from "@/components/product/option-split";
 import { term } from "@/i18n/dictionaries";
+import { formatPrice } from "@/lib/slug";
 import { SaveButton } from "@/components/catalogue/SaveButton";
 import type { ProductVariant, ProductView } from "@/lib/product-page";
 import type { SwatchGroup } from "@/lib/swatches";
@@ -138,9 +139,18 @@ export function ProductInfo({ product, variant, onSelect }: Props) {
       return `${g.title}: ${item ? [item.label, item.code].filter(Boolean).join(" ") : p.notChosen}`;
     })
     .join("; ");
+  // priced extras: the variant's own plus the design's; the buyer ticks them and sees the running total
+  const extras = [...product.options, ...(variant.ownOptions ?? [])];
+  const [ticked, setTicked] = useState<Record<string, boolean>>({});
+  const extraKey = (o: { section: string; label: string }) => `${o.section}|${o.label}`;
+  const pickedExtras = extras.filter((o) => ticked[extraKey(o)]);
+  const extrasCents = pickedExtras.reduce((n, o) => n + (o.priceCents ?? 0), 0);
+  const extraSections = Array.from(new Set(extras.map((o) => o.section)));
+  const extrasLine = pickedExtras.length ? `${p.extras}: ${pickedExtras.map((o) => (o.price ? `${o.label} (${o.price})` : o.label)).join("; ")}` : "";
   const inquiry = [
     `${product.name}${variant.label && product.variants.length > 1 ? ` – ${variant.label}` : ""}${variant.sku ? ` (${variant.sku})` : ""}`,
     pickedLine,
+    extrasLine,
   ]
     .filter(Boolean)
     .join(" · ");
@@ -263,6 +273,43 @@ export function ProductInfo({ product, variant, onSelect }: Props) {
                   )}
                 </div>
               ))}
+            </div>
+          )}
+
+          {extras.length > 0 && (
+            <div className="flex w-full max-w-[560px] flex-col gap-5">
+              {extraSections.map((sec) => (
+                <div key={sec || "extras"} className="flex flex-col gap-2">
+                  <p className="text-[16px] leading-[1.3] tracking-[-0.04em] text-black">{sec || p.extras}</p>
+                  {extras
+                    .filter((o) => o.section === sec)
+                    .map((o) => {
+                      const on = !!ticked[extraKey(o)];
+                      return (
+                        <button
+                          key={extraKey(o)}
+                          type="button"
+                          role="checkbox"
+                          aria-checked={on}
+                          onClick={() => setTicked((x) => ({ ...x, [extraKey(o)]: !on }))}
+                          className={cn(
+                            "flex w-full items-start gap-3 border p-[10px] text-left text-[14px] leading-[1.3] tracking-[-0.04em] transition-colors duration-300",
+                            on ? "border-[#1f1f1f] bg-[#1f1f1f] text-white" : "border-[#e2e2e2] text-black hover:border-dark"
+                          )}
+                        >
+                          <span aria-hidden className={cn("mt-[2px] size-4 shrink-0 border", on ? "border-white bg-white" : "border-[#9a9a9a]")} />
+                          <span className="flex-1">{o.note ? `${o.label} · ${o.note}` : o.label}</span>
+                          {o.price && <span className="shrink-0 tabular-nums">{o.price}</span>}
+                        </button>
+                      );
+                    })}
+                </div>
+              ))}
+              {hasPrice && pickedExtras.length > 0 && (
+                <p className="text-[18px] leading-[1.3] tracking-[-0.04em] text-black">
+                  {p.totalWithExtras}: {formatPrice(variant.priceCents + extrasCents)}
+                </p>
+              )}
             </div>
           )}
 
