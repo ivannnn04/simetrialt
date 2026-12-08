@@ -193,11 +193,14 @@ export async function loadProduct(slug: string): Promise<ProductView | null> {
         images: (ownPhotos.get(c.id) ?? sharedPhotos).map((r) => ({ id: r.id, url: r.url, alt: c.name, sort: r.sort, productId: c.id })),
       }));
       const siblings = withImages.filter((c) => c.id === product.id || (c.groupKey ?? deriveVariant(c).groupKey) === groupKey);
+      // a variant without a photo of its own (a colour the manufacturer did not photograph) shows the model's photos
+      // in another colour instead of the placeholder; only a card without any photo shows the placeholder
+      const donorImages = siblings.find((c) => c.id === product.id && c.images.length)?.images ?? siblings.find((c) => c.images.length)?.images ?? [];
       const toVariant = (v: (typeof siblings)[number]): ProductVariant => {
         const onSale = v.salePriceCents != null && v.salePriceCents < v.priceCents;
         const attrs = Object.keys(attrsOf(v.variantAttrs)).length ? attrsOf(v.variantAttrs) : deriveVariant(v).attrs;
         const split = splitDescription(v.description ?? "", v.material ?? "");
-        const imgs = v.images.map((i) => i.url);
+        const imgs = (v.images.length ? v.images : donorImages).map((i) => i.url);
         return {
           id: v.id,
           slug: v.slug,

@@ -101,6 +101,21 @@ export async function loadCatalogue(sp: Search, opts: { saleOnly?: boolean; perP
         })
       : [];
     const byId = new Map(reps.map((p) => [p.id, p]));
+    // a group whose first member has no photo of its own (a colour the manufacturer did not photograph) shows the model's
+    // photo from another member instead of the placeholder
+    const bare = reps.filter((p) => !p.images.length && p.groupKey).map((p) => p.groupKey as string);
+    if (bare.length) {
+      const rows = await db.$queryRaw<{ gk: string; url: string }[]>`
+        SELECT DISTINCT ON (p."groupKey") p."groupKey" AS gk, f.url AS url
+        FROM "ProductPhoto" f JOIN "Product" p ON p.id = f."productId"
+        WHERE p."groupKey" = ANY(${bare}::text[]) AND p.published = true
+        ORDER BY p."groupKey", f.sort`;
+      const donor = new Map(rows.map((r) => [r.gk, r.url]));
+      for (const p of reps) {
+        const url = p.groupKey ? donor.get(p.groupKey) : undefined;
+        if (url) p.images = [{ id: `${p.id}-donor`, url, alt: p.name, sort: 0, productId: p.id }];
+      }
+    }
     cards = paged.groups.flatMap((g) => {
       const first = byId.get(g.rep);
       if (!first) return [];
