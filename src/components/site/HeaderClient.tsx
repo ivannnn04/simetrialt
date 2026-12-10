@@ -221,7 +221,7 @@ export function HeaderClient({ variant = "solid" }: Props) {
             <CaretIcon className={cn("transition-transform", open && "rotate-180")} />
           </button>
           {LEFT_LINKS.map((l) => (
-            <Link key={l.label} href={l.href} className={link(isActive(l.href), l.href === "/outlet")} onMouseEnter={() => setOpen(false)}>
+            <Link key={l.label} href={l.href} className={link(isActive(l.href), searchOpen && l.href === "/outlet")} onMouseEnter={() => setOpen(false)}>
               {l.label}
             </Link>
           ))}
@@ -237,6 +237,12 @@ export function HeaderClient({ variant = "solid" }: Props) {
               {l.label}
             </Link>
           ))}
+          {accountLinks.slice(RIGHT_LINKS.length).map((l) => (
+            <Link key={l.label} href={l.href} className={link(isActive(l.href))} onMouseEnter={() => setOpen(false)}>
+              {l.label}
+            </Link>
+          ))}
+          <LanguageSwitch light={!solid} />
           <button
             type="button"
             onMouseEnter={() => setOpen(false)}
@@ -251,12 +257,6 @@ export function HeaderClient({ variant = "solid" }: Props) {
           >
             <SearchIcon className="size-5" />
           </button>
-          {accountLinks.slice(RIGHT_LINKS.length).map((l) => (
-            <Link key={l.label} href={l.href} className={link(isActive(l.href))} onMouseEnter={() => setOpen(false)}>
-              {l.label}
-            </Link>
-          ))}
-          <LanguageSwitch light={!solid} />
         </nav>
 
         {/* Mobile: search and account as icons, everything else behind the burger */}
@@ -458,7 +458,7 @@ export function HeaderClient({ variant = "solid" }: Props) {
                   <Link
                     href={l.href}
                     onClick={() => setMobileOpen(false)}
-                    className={cn("flex items-center justify-between py-5 text-[24px] font-medium leading-none tracking-[-0.04em]", l.href === "/outlet" ? "text-brand" : isActive(l.href) ? "text-accent" : "text-black")}
+                    className={cn("flex items-center justify-between py-5 text-[24px] font-medium leading-none tracking-[-0.04em]", isActive(l.href) ? "text-accent" : "text-black")}
                   >
                     {l.label}
                   </Link>
