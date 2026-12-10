@@ -242,7 +242,6 @@ export function HeaderClient({ variant = "solid" }: Props) {
               {l.label}
             </Link>
           ))}
-          <LanguageSwitch light={!solid} />
           <button
             type="button"
             onMouseEnter={() => setOpen(false)}
@@ -257,6 +256,7 @@ export function HeaderClient({ variant = "solid" }: Props) {
           >
             <SearchIcon className="size-5" />
           </button>
+          <LanguageSwitch light={!solid} />
         </nav>
 
         {/* Mobile: search and account as icons, everything else behind the burger */}
