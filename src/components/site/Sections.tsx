@@ -153,9 +153,7 @@ export async function ServicesList({ className, stack = false }: ServicesListPro
 
 const PROJECT_INFO = [
   ["Location", "Germany"],
-  ["Duration", "22 month"],
   ["Year", "2026"],
-  ["Rooms", "140"],
 ];
 
 export function ProjectsSection() {

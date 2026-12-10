@@ -72,9 +72,7 @@ export const en = {
           text: "Lighting project development, calculations and compliance, smart lighting integration and custom fixtures, from concept through to handover.",
           info: [
             ["Location", "Vilnius"],
-            ["Duration", "22 month"],
             ["Year", "2026"],
-            ["Rooms", "140"],
           ] as [string, string][],
         },
         {
@@ -83,9 +81,7 @@ export const en = {
           text: "Full furniture and lighting specification for 120 suites, sourced from six brands and delivered in three phases without a single day of downtime.",
           info: [
             ["Location", "Vilnius"],
-            ["Duration", "14 month"],
             ["Year", "2025"],
-            ["Rooms", "120"],
           ] as [string, string][],
         },
         {
@@ -94,9 +90,7 @@ export const en = {
           text: "Workplace furniture, acoustic solutions and a custom lighting scheme for 4,000 m² of open-plan and meeting space, installed over one summer.",
           info: [
             ["Location", "Vilnius"],
-            ["Duration", "9 month"],
             ["Year", "2024"],
-            ["Area", "4 000 m²"],
           ] as [string, string][],
         },
       ],

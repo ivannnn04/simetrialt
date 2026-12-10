@@ -287,9 +287,7 @@ export const lt: Dictionary = {
           text: "Apšvietimo projektų kūrimas, skaičiavimai ir atitikties reikalavimams užtikrinimas, išmaniojo apšvietimo integravimas ir individualiai pritaikyti šviestuvai – nuo koncepcijos iki projekto perdavimo.",
           info: [
             ["Vieta", "Vilnius"],
-            ["Trukmė", "22 mėn."],
             ["Metai", "2026"],
-            ["Kambariai", "140"],
           ],
         },
         {
@@ -298,9 +296,7 @@ export const lt: Dictionary = {
           text: "Pilna baldų ir apšvietimo specifikacija 120 apartamentų – šešių prekių ženklų produktai, pristatyti trimis etapais be nė vienos prastovos dienos.",
           info: [
             ["Vieta", "Vilnius"],
-            ["Trukmė", "14 mėn."],
             ["Metai", "2025"],
-            ["Kambariai", "120"],
           ],
         },
         {
@@ -309,9 +305,7 @@ export const lt: Dictionary = {
           text: "Darbo vietų baldai, akustiniai sprendimai ir individualus apšvietimo projektas 4 000 m² atviro plano ir posėdžių erdvėms, įrengtas per vieną vasarą.",
           info: [
             ["Vieta", "Vilnius"],
-            ["Trukmė", "9 mėn."],
             ["Metai", "2024"],
-            ["Plotas", "4 000 m²"],
           ],
         },
       ],
