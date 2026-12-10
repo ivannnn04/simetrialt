@@ -161,6 +161,7 @@ export async function CategoryTiles({ categories, className = "pt-[120px]" }: { 
 // ---------- Brands (Figma "logo section", node 4048:30689) ----------
 
 const BRANDS = ["Kartell", "Moooi", "Luceplan", "Dorelan", "Marset", "Tom Dixon", "Flos", "Vibia"];
+const brandSlug = (name: string) => name.toLowerCase().replace(/\s+/g, "-");
 
 export async function BrandsSection() {
   const t = await getT();
@@ -173,12 +174,14 @@ export async function BrandsSection() {
         <div className="brands-marquee w-full overflow-hidden" aria-label="Brands we represent">
           <ul className="brands-track flex w-max items-center gap-[15px] pr-[15px]">
             {strip.map((brand, i) => (
-              <li
-                key={`${brand}-${i}`}
-                aria-hidden={i >= BRANDS.length}
-                className="flex h-24 w-[233px] shrink-0 items-center justify-center border border-line"
-              >
-                <span className="text-[22px] font-semibold lowercase tracking-[-0.04em] text-ink">{brand}</span>
+              <li key={`${brand}-${i}`} aria-hidden={i >= BRANDS.length} className="shrink-0">
+                <Link
+                  href={`/brands/${brandSlug(brand)}`}
+                  tabIndex={i >= BRANDS.length ? -1 : undefined}
+                  className="flex h-24 w-[233px] items-center justify-center border border-line transition-colors duration-300 hover:border-ink"
+                >
+                  <span className="text-[22px] font-semibold lowercase tracking-[-0.04em] text-ink">{brand}</span>
+                </Link>
               </li>
             ))}
           </ul>
