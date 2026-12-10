@@ -87,7 +87,7 @@ export default async function ServicesPage() {
         button={{ label: t.servicesPage.cta.button, href: "#projects" }}
       />
 
-      <ProjectsSlider image={(await getSlides()).image} slides={t.home.projects.slides} cta={{ label: t.home.projects.cta, href: "/projects" }} />
+      <ProjectsSlider image={(await getSlides()).image} slides={t.home.projects.slides} cta={{ label: t.home.projects.cta, href: "/catalogue" }} />
       <LetsTalk />
     </>
   );

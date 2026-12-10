@@ -18,7 +18,7 @@ export default async function HomePage() {
       <CategoryTiles />
       <BrandsSection />
       <ServicesList stack />
-      <ProjectsSlider image={slidesData.image} slides={t.home.projects.slides} cta={{ label: t.home.projects.cta, href: "/projects" }} />
+      <ProjectsSlider image={slidesData.image} slides={t.home.projects.slides} cta={{ label: t.home.projects.cta, href: "/catalogue" }} />
       {/* "About us" block (AboutSection in components/home/HomeSections) hidden for now — add it back here to show it */}
       <LetsTalk />
     </>

@@ -62,7 +62,7 @@ export function ProjectsSlider({ slides, image, interval = 6000, cta }: Props) {
                       <p className="text-[16px] leading-[1.3] tracking-[-0.04em]">{s.text}</p>
                     </div>
                     <div>
-                      <DotButton variant="primary" href={s.cta?.href ?? cta?.href ?? "/projects"} className={cn(i !== index && "pointer-events-none")}>
+                      <DotButton variant="primary" href={s.cta?.href ?? cta?.href ?? "/catalogue"} className={cn(i !== index && "pointer-events-none")}>
                         {s.cta?.label ?? cta?.label ?? "Explore products"}
                       </DotButton>
                     </div>
