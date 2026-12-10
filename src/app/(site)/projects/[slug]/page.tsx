@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { SiteHeader } from "@/components/site/Header";
 import { Photo } from "@/components/ui/Photo";
 import { BackLink } from "@/components/ui/Button";
-import { LetsTalk } from "@/components/site/Sections";
+
 import { ImageStrip } from "@/components/projects/ImageStrip";
 import { getProjectBySlug } from "@/lib/site-content";
 import { getLocale, getT } from "@/i18n/server";
@@ -143,7 +143,6 @@ export default async function ProjectPage({ params }: { params: Promise<{ slug: 
       {/* Full screen image (Figma 4217:47599) */}
       {photo.end && <Photo src={photo.end} className="h-[380px] w-full sm:h-[460px] md:h-[540px] xl:aspect-[1440/640] xl:h-auto xl:min-h-[540px]" />}
 
-      <LetsTalk />
     </>
   );
 }

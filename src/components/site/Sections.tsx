@@ -1,4 +1,3 @@
-import Link from "@/components/ui/Link";
 import { cn } from "@/lib/cn";
 import { DotButton, StrokeLink } from "@/components/ui/Button";
 import { Photo } from "@/components/ui/Photo";
@@ -196,28 +195,6 @@ export function ProjectsSection() {
           </div>
         </div>
       </Photo>
-    </section>
-  );
-}
-
-// ---------- "Let's talk" CTA (Figma node 4048:29445) ----------
-
-export async function LetsTalk() {
-  const t = await getT();
-  const long = t.letsTalk.join("").length > 9; // "Pakalbėkime" needs a smaller size than "Let’s Talk"
-  return (
-    <section className="w-full overflow-hidden bg-cream py-[120px] md:py-[244px]">
-      <Link
-        href="/contact"
-        className={cn(
-          "flex items-center justify-center gap-[0.23em] whitespace-nowrap font-bold uppercase leading-none tracking-[-0.04em] text-warm-overlay/60 transition-colors hover:text-warm-overlay",
-          long ? "text-[clamp(48px,13.2vw,190px)]" : "text-[clamp(64px,16.8vw,242px)]"
-        )}
-      >
-        {t.letsTalk.map((part) => (
-          <span key={part}>{part}</span>
-        ))}
-      </Link>
     </section>
   );
 }

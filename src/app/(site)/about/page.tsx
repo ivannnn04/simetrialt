@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { SiteHeader } from "@/components/site/Header";
 import { Photo } from "@/components/ui/Photo";
-import { CtaSection, LetsTalk, PageHero } from "@/components/site/Sections";
+import { CtaSection, PageHero } from "@/components/site/Sections";
 import { FeaturesSection } from "@/components/home/HomeSections";
 import { getT } from "@/i18n/server";
 
@@ -107,7 +107,6 @@ export default async function AboutPage() {
         </Photo>
       </section>
 
-      <LetsTalk />
     </>
   );
 }

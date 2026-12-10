@@ -3,7 +3,7 @@ import Link from "@/components/ui/Link";
 import { SiteHeader } from "@/components/site/Header";
 import { DotButton } from "@/components/ui/Button";
 import { Photo } from "@/components/ui/Photo";
-import { CtaSection, LetsTalk, ServicesList } from "@/components/site/Sections";
+import { CtaSection, ServicesList } from "@/components/site/Sections";
 import { ProjectsSlider } from "@/components/home/ProjectsSlider";
 import { getSlides } from "@/lib/site-content";
 import { cn } from "@/lib/cn";
@@ -88,7 +88,6 @@ export default async function ServicesPage() {
       />
 
       <ProjectsSlider image={(await getSlides()).image} slides={t.home.projects.slides} cta={{ label: t.home.projects.cta, href: "/catalogue" }} />
-      <LetsTalk />
     </>
   );
 }

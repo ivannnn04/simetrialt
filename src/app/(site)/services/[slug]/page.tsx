@@ -5,7 +5,7 @@ import { SiteHeader } from "@/components/site/Header";
 import { DotButton } from "@/components/ui/Button";
 import { Photo } from "@/components/ui/Photo";
 import { ArrowIcon } from "@/components/ui/Icons";
-import { LetsTalk, PageHero } from "@/components/site/Sections";
+import { PageHero } from "@/components/site/Sections";
 import { StagesTimeline } from "@/components/services/StagesTimeline";
 import { getServicePage, SERVICE_SLUGS } from "@/data/services";
 import { getT } from "@/i18n/server";
@@ -135,7 +135,6 @@ export default async function ServicePage({ params }: { params: Promise<Params> 
         </div>
       </section>
 
-      <LetsTalk />
     </>
   );
 }

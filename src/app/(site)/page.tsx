@@ -1,4 +1,4 @@
-import { LetsTalk, ServicesList } from "@/components/site/Sections";
+import { ServicesList } from "@/components/site/Sections";
 import { ProjectsSlider } from "@/components/home/ProjectsSlider";
 import { getSlides } from "@/lib/site-content";
 import { getT } from "@/i18n/server";
@@ -20,7 +20,6 @@ export default async function HomePage() {
       <ServicesList stack />
       <ProjectsSlider image={slidesData.image} slides={t.home.projects.slides} cta={{ label: t.home.projects.cta, href: "/catalogue" }} />
       {/* "About us" block (AboutSection in components/home/HomeSections) hidden for now — add it back here to show it */}
-      <LetsTalk />
     </>
   );
 }
