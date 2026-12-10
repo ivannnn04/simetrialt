@@ -4,6 +4,11 @@ import { Photo } from "@/components/ui/Photo";
 import type { ProductCardData } from "@/components/catalogue/ProductCard";
 import { ProductSlider } from "@/components/catalogue/ProductSlider";
 import { Badge } from "@/components/ui/Badge";
+import Link from "@/components/ui/Link";
+import { OptImage } from "@/components/ui/OptImage";
+import { ArrowIcon } from "@/components/ui/Icons";
+import { term } from "@/i18n/dictionaries";
+import type { HomeCategory } from "@/lib/products";
 import { SiteHeader } from "@/components/site/Header";
 import { FeatureSlider, type FeatureSlide } from "@/components/home/FeatureSlider";
 import { CountUp } from "@/components/ui/CountUp";
@@ -109,6 +114,45 @@ export async function ProductLine({ products, title, cta, className = "pt-[120px
           title={<h2 className="text-[36px] font-medium leading-[1.1] tracking-[-0.04em] text-ink md:text-[52px]">{heading}</h2>}
         />
         {action && <DotButton href={action.href}>{action.label}</DotButton>}
+      </div>
+    </section>
+  );
+}
+
+// ---------- Catalogue categories (home: "Our products") ----------
+
+/** The main catalogue categories as large tiles (same panel look as the product cards) linking to the filtered catalogue. */
+export async function CategoryTiles({ categories, className = "pt-[120px]" }: { categories: HomeCategory[]; className?: string }) {
+  const t = await getT();
+  const labels: Record<string, string> = { furniture: t.footer.products.furniture, lighting: t.footer.products.lighting, decor: t.footer.products.decor };
+  return (
+    <section className={cn("w-full bg-cream px-4 md:px-10", className)}>
+      <div className="mx-auto flex w-full max-w-[1360px] flex-col items-center gap-10">
+        <div className="flex w-full items-center justify-between gap-6">
+          <h2 className="text-[36px] font-medium leading-[1.1] tracking-[-0.04em] text-ink md:text-[52px]">{t.home.productLine.title}</h2>
+        </div>
+        <ul className="grid w-full grid-cols-1 gap-4 md:grid-cols-3">
+          {categories.map((c) => (
+            <li key={c.slug} className="group relative flex h-[449px] flex-col justify-between overflow-hidden bg-[#f2f2f2] p-4">
+              <Link href={`/catalogue?category=${c.slug}`} className="absolute inset-0" aria-label={labels[c.slug] ?? c.name} />
+              {c.image && (
+                <div className="pointer-events-none absolute inset-0 m-auto h-[62%] w-[85%]">
+                  <OptImage src={c.image} alt="" sizes="(min-width: 1280px) 384px, (min-width: 768px) 33vw, 100vw" quality={75} lazy className="object-contain transition-transform duration-500 ease-out group-hover:scale-105" />
+                </div>
+              )}
+              <div className="pointer-events-none relative flex flex-col gap-[5px] leading-none">
+                <p className="text-[20px] font-medium tracking-[-0.04em] text-black">{labels[c.slug] ?? term(t, c.name)}</p>
+                {c.typologies.length > 0 && (
+                  <p className="max-w-[80%] text-[13px] leading-[1.3] tracking-[-0.04em] text-tertiary">{c.typologies.map((x) => term(t, x)).join(" · ")}</p>
+                )}
+              </div>
+              <span className="pointer-events-none relative flex size-[46px] items-center justify-center self-end border border-line text-ink transition-colors group-hover:border-dark group-hover:bg-dark group-hover:text-white">
+                <ArrowIcon />
+              </span>
+            </li>
+          ))}
+        </ul>
+        <DotButton href="/catalogue">{t.home.productLine.cta}</DotButton>
       </div>
     </section>
   );

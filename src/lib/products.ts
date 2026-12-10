@@ -88,6 +88,43 @@ export async function getFeaturedProducts(take = 3): Promise<ProductCardData[]> 
   return cards;
 }
 
+export type HomeCategory = {
+  slug: string;
+  /** English category name (translate with `term`) */
+  name: string;
+  /** a product photo that stands for the category */
+  image: string | null;
+  /** the category's biggest product types, shown as a short list */
+  typologies: string[];
+};
+
+const HOME_CATEGORIES: { slug: string; name: string }[] = [
+  { slug: "furniture", name: "Furniture" },
+  { slug: "lighting", name: "Lighting" },
+  { slug: "decor", name: "Decor (Accessories)" },
+];
+
+/** The main catalogue categories for the home page: one photo and the main product types each. Never throws on DB outages. */
+export async function getHomeCategories(): Promise<HomeCategory[]> {
+  const rows = await tryDb("getHomeCategories", async () =>
+    Promise.all(
+      HOME_CATEGORIES.map(async (c) => {
+        const where = { published: true, category: { slug: c.slug } };
+        const [photo, types] = await Promise.all([
+          db.product.findFirst({
+            where: { ...where, images: { some: {} } },
+            orderBy: { updatedAt: "desc" },
+            select: { images: { orderBy: { sort: "asc" }, take: 1, select: { url: true } } },
+          }),
+          db.product.groupBy({ by: ["typology"], where: { ...where, typology: { not: null } }, _count: { _all: true }, orderBy: { _count: { typology: "desc" } }, take: 4 }),
+        ]);
+        return { ...c, image: photo?.images[0]?.url ?? null, typologies: types.map((x) => x.typology!).filter(Boolean) };
+      })
+    )
+  );
+  return rows ?? HOME_CATEGORIES.map((c) => ({ ...c, image: null, typologies: [] }));
+}
+
 /** Placeholder search over the sample catalogue (used until real products exist). */
 export function searchSampleProducts(query: string): ProductCardData[] {
   const q = query.trim().toLowerCase();
