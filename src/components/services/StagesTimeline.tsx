@@ -39,6 +39,7 @@ export function StagesTimeline({ stages }: { stages: ServiceStage[] }) {
   const [dots, setDots] = useState<number[]>([]); // dot centres, px from the track's left edge
   const [width, setWidth] = useState(0);
   const [open, setOpen] = useState<number | null>(null); // stage whose longer text is shown
+  const [shown, setShown] = useState(0); // last opened stage: its text stays while the panel closes
 
   const progressRef = useRef(0);
   const pausedRef = useRef(false);
@@ -148,6 +149,7 @@ export function StagesTimeline({ stages }: { stages: ServiceStage[] }) {
       if (x === undefined) return;
       if (pause) {
         setOpen(i);
+        setShown(i);
         progressRef.current = x;
         targetRef.current = null;
         pausedRef.current = true;
@@ -245,14 +247,23 @@ export function StagesTimeline({ stages }: { stages: ServiceStage[] }) {
         ))}
       </div>
 
-      {/* Longer text of the activated stage (hover / focus / click) */}
-      <div aria-live="polite" className="mx-auto mt-6 hidden max-w-[720px] text-center md:block">
-        {open !== null && stages[open]?.more && (
-          <p className="text-[16px] leading-[1.4] tracking-[-0.04em] text-[#2e2e2e]">
-            <span className="font-medium text-ink">{stages[open].label}. </span>
-            {stages[open].text}. {stages[open].more}
-          </p>
+      {/* Longer text of the activated stage (hover / focus / click): the panel eases open and
+          closed, and the text cross-fades when another stage is activated */}
+      <div
+        aria-live="polite"
+        className={cn(
+          "hidden transition-[grid-template-rows,opacity,margin] duration-500 ease-out md:grid",
+          open !== null && stages[shown]?.more ? "mt-6 grid-rows-[1fr] opacity-100" : "mt-0 grid-rows-[0fr] opacity-0"
         )}
+      >
+        <div className="overflow-hidden">
+          {stages[shown]?.more && (
+            <p key={shown} className="feature-slide mx-auto max-w-[720px] text-center text-[16px] leading-[1.4] tracking-[-0.04em] text-[#2e2e2e]">
+              <span className="font-medium text-ink">{stages[shown].label}. </span>
+              {stages[shown].text}. {stages[shown].more}
+            </p>
+          )}
+        </div>
       </div>
 
       {/* Phone: vertical line. Under 480px it sits on the left with every point to its right;
