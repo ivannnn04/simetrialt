@@ -4,6 +4,7 @@ import { DotButton, StrokeLink } from "@/components/ui/Button";
 import { Photo } from "@/components/ui/Photo";
 import { Breadcrumbs } from "@/components/site/Breadcrumbs";
 import { ServicesStackSizer } from "@/components/site/ServicesStackSizer";
+import { ServiceStackCard } from "@/components/site/ServiceStackCard";
 import { getT } from "@/i18n/server";
 
 // ---------- Services list (Figma "services", node 4188:22369) ----------
@@ -90,10 +91,11 @@ export async function ServicesList({ className, stack = false }: ServicesListPro
             : stack
               ? { zIndex: i + 1 }
               : undefined;
+          const Card = pinned ? ServiceStackCard : "article";
           return (
-        <article
+        <Card
           key={s.number}
-          className={cn("border-t border-line bg-cream pb-10 pt-6 md:py-[50px]", stack && "relative lg:min-h-[500px]", pinned && "services-card")}
+          className={cn("border-t border-line bg-cream pb-10 pt-6 md:py-[50px]", stack && "relative lg:min-h-[500px]", pinned && "services-card cursor-pointer")}
           style={style}
         >
           <div
@@ -139,7 +141,7 @@ export async function ServicesList({ className, stack = false }: ServicesListPro
             </div>
             <Photo src={s.image} tone="light" className="h-[280px] w-full lg:h-[400px] lg:flex-1" />
           </div>
-        </article>
+        </Card>
           );
         })}
       </div>
