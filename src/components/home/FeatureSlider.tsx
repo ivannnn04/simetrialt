@@ -18,7 +18,7 @@ type Props = {
  * long bars underneath. Each bar is a slide; the active one fills up over `interval`
  * and the slider loops automatically. Clicking a bar jumps to that slide.
  */
-export function FeatureSlider({ slides, playing = true, interval = 5000, className }: Props) {
+export function FeatureSlider({ slides, playing = true, interval = 3500, className }: Props) {
   const [index, setIndex] = useState(0);
   const [run, setRun] = useState(0); // bumps to restart the fill when a bar is clicked
 
