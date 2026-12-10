@@ -525,11 +525,11 @@ export const lt: Dictionary = {
       breadcrumb: "Apšvietimo projektavimas ir sprendimai",
       intro: "Mes specializuojamės apšvietimo projektavime, skaičiavimuose ir individualiai pritaikytų šviestuvų gamyboje. Nuo idėjos iki projekto perdavimo – mes rūpinamės kiekviena smulkmena, kad įgyvendintume jūsų viziją.",
       stages: [
-        { label: "Užsisakykite konsultaciją", text: "Prieš nurodydami bent vieną liukso vertę, įvertiname erdvę – lubų aukštį, dienos šviesą, medžiagas, paskirtį" },
-        { label: "Koncepcija ir projektinis planas", text: "Nuotaikos studijos, apšvietimo sluoksnių strategija ir pirmosios šviestuvų šeimos, suderintos su architektu prieš detalizavimą" },
-        { label: "Techninė specifikacija", text: "Fotometriniai skaičiavimai, šviestuvų sąrašas, valdymo zonos ir atitikties patikros" },
-        { label: "Pirkimai ir tiekimas", text: "Užsakymai atstovaujamiems gamintojams, pristatymo terminai suderinti su statybų grafiku" },
-        { label: "Įrengimas ir priėmimas", text: "Priežiūra objekte, nukreipimas ir paleidimas, o po to – galutinė apžiūra su klientu" },
+        { label: "Užsisakykite konsultaciją", text: "Prieš nurodydami bent vieną liukso vertę, įvertiname erdvę – lubų aukštį, dienos šviesą, medžiagas, paskirtį", more: "Taip pat peržiūrime esamus brėžinius, kliento nuorodas ir architekto numatytą apšvietimą, kad sprendimas prasidėtų nuo aiškios užduoties, o ne nuo tuščio lapo." },
+        { label: "Koncepcija ir projektinis planas", text: "Nuotaikos studijos, apšvietimo sluoksnių strategija ir pirmosios šviestuvų šeimos, suderintos su architektu prieš detalizavimą", more: "Matote numatomą atmosferą kiekvienoje patalpoje: šviesos lygį, spalvų temperatūrą ir dekoratyvinės bei architektūrinės šviesos pusiausvyrą." },
+        { label: "Techninė specifikacija", text: "Fotometriniai skaičiavimai, šviestuvų sąrašas, valdymo zonos ir atitikties patikros", more: "Kiekvienas skaičiavimas tikrinamas pagal patalpos paskirtį ir taikomus standartus, o šviestuvų sąrašas pateikiamas formatu, kurį rangovas gali iškart įkainoti." },
+        { label: "Pirkimai ir tiekimas", text: "Užsakymai atstovaujamiems gamintojams, pristatymo terminai suderinti su statybų grafiku", more: "Su kiekvienu gamintoju suderiname apdailą, maitinimo šaltinius ir valdymo galimybes, sekame gamybą ir anksti pranešame apie bet kokius terminų pokyčius." },
+        { label: "Įrengimas ir priėmimas", text: "Priežiūra objekte, nukreipimas ir paleidimas, o po to – galutinė apžiūra su klientu", more: "Tikriname, ar kiekvienas šviestuvas sumontuotas, nukreiptas ir pritemdytas pagal projektą, su klientu suderiname scenas ir paliekame trumpą priežiūros gidą." },
       ],
       recentWork: {
         eyebrow: "NAUJAUSI APŠVIETIMO DARBAI",

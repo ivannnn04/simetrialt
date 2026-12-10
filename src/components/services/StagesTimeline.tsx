@@ -38,6 +38,7 @@ export function StagesTimeline({ stages }: { stages: ServiceStage[] }) {
   const [progress, setProgress] = useState(0); // px from the left edge of the track
   const [dots, setDots] = useState<number[]>([]); // dot centres, px from the track's left edge
   const [width, setWidth] = useState(0);
+  const [open, setOpen] = useState<number | null>(null); // stage whose longer text is shown
 
   const progressRef = useRef(0);
   const pausedRef = useRef(false);
@@ -146,6 +147,7 @@ export function StagesTimeline({ stages }: { stages: ServiceStage[] }) {
       const x = dots[i];
       if (x === undefined) return;
       if (pause) {
+        setOpen(i);
         progressRef.current = x;
         targetRef.current = null;
         pausedRef.current = true;
@@ -158,7 +160,20 @@ export function StagesTimeline({ stages }: { stages: ServiceStage[] }) {
   );
   const resume = useCallback(() => {
     pausedRef.current = false;
+    setOpen(null);
   }, []);
+  // click / tap: pin the stage open (playback paused); a second click closes it and resumes
+  const toggle = useCallback(
+    (i: number) => {
+      if (open === i) {
+        setOpen(null);
+        pausedRef.current = false;
+      } else {
+        jumpTo(i, true);
+      }
+    },
+    [open, jumpTo]
+  );
 
   const setDesktopDot = (i: number, el: HTMLSpanElement | null) => {
     dotRefs.current[i] = el;
@@ -179,7 +194,7 @@ export function StagesTimeline({ stages }: { stages: ServiceStage[] }) {
         />
         <ol className="relative mx-auto flex w-full max-w-[1360px] items-start gap-6 min-[1440px]:gap-[58px]">
           {stages.map((stage, i) => (
-            <Point key={stage.label} stage={stage} i={i} active={active} setDot={setDesktopDot} jumpTo={jumpTo} resume={resume} />
+            <Point key={stage.label} stage={stage} i={i} active={active} setDot={setDesktopDot} jumpTo={jumpTo} toggle={toggle} resume={resume} />
           ))}
         </ol>
         {/* room for a description under "pill above" points (dot bottom + 27px + 3 lines) */}
@@ -217,7 +232,7 @@ export function StagesTimeline({ stages }: { stages: ServiceStage[] }) {
                   i={r * PER_ROW + k}
                   active={active}
                   setDot={setRowDot}
-                  jumpTo={jumpTo}
+                  jumpTo={jumpTo} toggle={toggle}
                   resume={resume}
                   className={r === 1 ? (k === 0 ? "col-span-2 col-start-4 row-start-1" : "col-span-2 col-start-2 row-start-1") : undefined}
                   // row two: point 4 keeps its pill above the line, point 5 below
@@ -228,6 +243,16 @@ export function StagesTimeline({ stages }: { stages: ServiceStage[] }) {
             {r === ROWS - 1 && <div style={{ height: DOT_TOP + DOT + DESC_GAP + 52 - BOX }} aria-hidden />}
           </div>
         ))}
+      </div>
+
+      {/* Longer text of the activated stage (hover / focus / click) */}
+      <div aria-live="polite" className="mx-auto mt-6 hidden max-w-[720px] text-center md:block">
+        {open !== null && stages[open]?.more && (
+          <p className="text-[16px] leading-[1.4] tracking-[-0.04em] text-[#2e2e2e]">
+            <span className="font-medium text-ink">{stages[open].label}. </span>
+            {stages[open].text}. {stages[open].more}
+          </p>
+        )}
       </div>
 
       {/* Phone: vertical line. Under 480px it sits on the left with every point to its right;
@@ -243,7 +268,7 @@ export function StagesTimeline({ stages }: { stages: ServiceStage[] }) {
             <li key={stage.label} className="relative grid grid-cols-1 pl-10 min-[480px]:grid-cols-2 min-[480px]:gap-x-8 min-[480px]:pl-0">
               <button
                 type="button"
-                onClick={() => jumpTo(i, false)}
+                onClick={() => toggle(i)}
                 aria-label={`Go to stage: ${stage.label}`}
                 aria-pressed={isActive}
                 className="absolute left-2 top-[6px] z-10 -translate-x-1/2 p-1 min-[480px]:left-1/2"
@@ -264,7 +289,7 @@ export function StagesTimeline({ stages }: { stages: ServiceStage[] }) {
               >
                 <button
                   type="button"
-                  onClick={() => jumpTo(i, false)}
+                  onClick={() => toggle(i)}
                   className={cn(
                     "inline-flex max-w-full rounded-[50px] border px-4 pb-[11px] pt-[9px] text-[14px] font-medium leading-[1.3] tracking-[-0.04em] transition-colors duration-300",
                     !right && "min-[480px]:text-right",
@@ -281,6 +306,7 @@ export function StagesTimeline({ stages }: { stages: ServiceStage[] }) {
                 >
                   {stage.text}
                 </p>
+                {open === i && stage.more && <p className="text-[13px] leading-[1.35] tracking-[-0.04em] text-[#2e2e2e]">{stage.more}</p>}
               </div>
             </li>
           );
@@ -296,6 +322,7 @@ type PointProps = {
   active: number;
   setDot: (i: number, el: HTMLSpanElement | null) => void;
   jumpTo: (i: number, pause: boolean) => void;
+  toggle: (i: number) => void;
   resume: () => void;
   className?: string;
   /** pill under the line (default alternates by index) */
@@ -303,7 +330,7 @@ type PointProps = {
 };
 
 /** One timeline point (dot, pill, description) for the horizontal layouts. */
-function Point({ stage, i, active, setDot, jumpTo, resume, className, below: belowProp }: PointProps) {
+function Point({ stage, i, active, setDot, jumpTo, toggle, resume, className, below: belowProp }: PointProps) {
   const below = belowProp ?? i % 2 === 1;
   const isActive = i === active;
   const passed = i <= active; // dots the line has already reached stay dark
@@ -316,7 +343,7 @@ function Point({ stage, i, active, setDot, jumpTo, resume, className, below: bel
     >
       <button
         type="button"
-        onClick={() => jumpTo(i, false)}
+        onClick={() => toggle(i)}
         aria-label={`Go to stage: ${stage.label}`}
         aria-pressed={isActive}
         className="absolute left-1/2 z-10 -translate-x-1/2 p-1"
@@ -333,7 +360,7 @@ function Point({ stage, i, active, setDot, jumpTo, resume, className, below: bel
       </button>
       <button
         type="button"
-        onClick={() => jumpTo(i, false)}
+        onClick={() => toggle(i)}
         onFocus={() => jumpTo(i, true)}
         onBlur={resume}
         className={cn(

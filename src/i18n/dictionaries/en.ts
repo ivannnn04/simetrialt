@@ -285,7 +285,7 @@ export const en = {
       breadcrumb?: string;
       intro?: string;
       overview?: { heading: string; text: string; points: string[] };
-      stages?: { label: string; text: string }[];
+      stages?: { label: string; text: string; more?: string }[];
       recentWork?: { eyebrow: string; heading: string; cards: { category: string; title: string; tag: string }[] };
     }
   >,

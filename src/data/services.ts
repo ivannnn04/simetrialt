@@ -1,6 +1,6 @@
 /** Content for the individual service pages (Figma "Services page: lighting", node 4217:46064). */
 
-export type ServiceStage = { label: string; text: string };
+export type ServiceStage = { label: string; text: string; /** longer description shown when the stage is activated */ more?: string };
 
 export type ServicePage = {
   slug: string;
@@ -48,11 +48,11 @@ const SERVICE_PAGES: ServicePage[] = [
       imageSmall: "/images/services/lighting/overview-small.jpg",
     },
     stages: [
-      { label: "Book a consultation", text: "We read the space — ceiling heights, daylight, materials, programme — before writing a single lux value" },
-      { label: "Concept & scheme design", text: "Mood studies, layering strategy and first luminaire families, agreed with the architect before detailing" },
-      { label: "Technical specification", text: "Photometric calculations, luminaire schedule, control zoning and compliance checks" },
-      { label: "Procurement & supply", text: "Orders placed with the manufacturers we represent, lead times aligned with the site programme" },
-      { label: "Installation & sign-off", text: "On-site supervision, aiming and commissioning, then a final walkthrough with the client" },
+      { label: "Book a consultation", text: "We read the space — ceiling heights, daylight, materials, programme — before writing a single lux value", more: "We also review existing drawings, the client's references and the lighting already planned by the architect, so the scheme starts from a clear brief rather than a blank page." },
+      { label: "Concept & scheme design", text: "Mood studies, layering strategy and first luminaire families, agreed with the architect before detailing", more: "You see the intended atmosphere room by room: light levels, colour temperature and the balance between decorative and architectural light." },
+      { label: "Technical specification", text: "Photometric calculations, luminaire schedule, control zoning and compliance checks", more: "Each calculation is checked against the room's use and the relevant standards, and the luminaire schedule is issued in a format your contractor can price directly." },
+      { label: "Procurement & supply", text: "Orders placed with the manufacturers we represent, lead times aligned with the site programme", more: "We confirm finishes, drivers and control options with each manufacturer, track production and flag any change to delivery dates early." },
+      { label: "Installation & sign-off", text: "On-site supervision, aiming and commissioning, then a final walkthrough with the client", more: "We check every fitting is mounted, aimed and dimmed as designed, adjust scenes with the client present and leave a short guide for future maintenance." },
     ],
     stagesImage: "/images/services/lighting/stages.jpg",
     recentWork: {
@@ -85,11 +85,11 @@ const SERVICE_PAGES: ServicePage[] = [
       imageSmall: "/images/services/smart-home/overview-small.jpg",
     },
     stages: [
-      { label: "Book a consultation", text: "We map how the household actually uses each room before choosing a platform" },
-      { label: "System design", text: "Device schedule, network topology and interface layout, coordinated with the electrical design" },
-      { label: "Technical specification", text: "Wiring diagrams, rack layouts and a full bill of materials for tender" },
-      { label: "Procurement & supply", text: "Equipment sourced from certified partners with lead times matched to the fit-out" },
-      { label: "Commissioning & training", text: "Scenes and schedules programmed on site, followed by a handover session for the owners" },
+      { label: "Book a consultation", text: "We map how the household actually uses each room before choosing a platform", more: "We interview the household, walk through daily routines and agree which functions matter most, so the system fits real habits instead of a product catalogue." },
+      { label: "System design", text: "Device schedule, network topology and interface layout, coordinated with the electrical design", more: "The design covers lighting, shading, climate, AV and security as one system, with clear responsibilities between our team and the electrical contractor." },
+      { label: "Technical specification", text: "Wiring diagrams, rack layouts and a full bill of materials for tender", more: "The documents are detailed enough for a contractor to price and install without guesswork, and they stay with the project for future service." },
+      { label: "Procurement & supply", text: "Equipment sourced from certified partners with lead times matched to the fit-out", more: "Every component comes from certified partners with warranty support, and deliveries are staged so nothing sits on site longer than needed." },
+      { label: "Commissioning & training", text: "Scenes and schedules programmed on site, followed by a handover session for the owners", more: "We programme scenes with the owners, test every room and device, and leave simple controls plus documentation for everyday use." },
     ],
     stagesImage: "/images/services/smart-home/stages.jpg",
     recentWork: {
@@ -122,11 +122,11 @@ const SERVICE_PAGES: ServicePage[] = [
       imageSmall: "/images/services/bespoke/overview-small.jpg",
     },
     stages: [
-      { label: "Book a consultation", text: "We review the design intent, materials and budget together with the architect" },
-      { label: "Shop drawings", text: "Every piece detailed for production and signed off before manufacturing starts" },
-      { label: "Samples & prototypes", text: "Finishes, veneers and hardware approved on physical samples, not renders" },
-      { label: "Manufacturing", text: "Production tracked weekly in the workshops, with quality checks before dispatch" },
-      { label: "Installation & sign-off", text: "Delivered and fitted by our own team, then walked through with the client" },
+      { label: "Book a consultation", text: "We review the design intent, materials and budget together with the architect", more: "We clarify dimensions, tolerances, finishes and delivery windows early, so production starts from agreed, realistic expectations." },
+      { label: "Shop drawings", text: "Every piece detailed for production and signed off before manufacturing starts", more: "Drawings include joints, hardware and fixing details, and nothing goes to the workshop until you and the architect approve them." },
+      { label: "Samples & prototypes", text: "Finishes, veneers and hardware approved on physical samples, not renders", more: "You can see and touch the real materials in the light of your space, and adjustments are made before the full production run." },
+      { label: "Manufacturing", text: "Production tracked weekly in the workshops, with quality checks before dispatch", more: "We share progress updates from the workshop and inspect every piece before it leaves, so surprises are caught at the factory, not on site." },
+      { label: "Installation & sign-off", text: "Delivered and fitted by our own team, then walked through with the client", more: "Pieces are delivered protected, installed by our team and adjusted on site, and we close any snags before the final walkthrough." },
     ],
     stagesImage: "/images/services/bespoke/stages.jpg",
     recentWork: {
@@ -159,11 +159,11 @@ const SERVICE_PAGES: ServicePage[] = [
       imageSmall: "/images/services/installation/overview-small.jpg",
     },
     stages: [
-      { label: "Book a consultation", text: "We agree the installation scope, access and sequencing with the main contractor" },
-      { label: "Site survey", text: "Dimensions, services and finishes verified on site before anything is delivered" },
-      { label: "Delivery & logistics", text: "Deliveries scheduled to the construction programme and stored safely on site" },
-      { label: "Installation & testing", text: "Fitted, connected and tested by our own team, snagging closed before sign-off" },
-      { label: "After-sales support", text: "Maintenance visits, spare parts and adjustments for as long as the space is in use" },
+      { label: "Book a consultation", text: "We agree the installation scope, access and sequencing with the main contractor", more: "We confirm who does what, when areas are accessible and how installation fits around other trades, to avoid delays and rework." },
+      { label: "Site survey", text: "Dimensions, services and finishes verified on site before anything is delivered", more: "We verify measurements, openings, service routes and substrate conditions, and report any conflict with the drawings before delivery." },
+      { label: "Delivery & logistics", text: "Deliveries scheduled to the construction programme and stored safely on site", more: "Deliveries follow the site programme, with protected storage and clear handling instructions for fragile or high-value items." },
+      { label: "Installation & testing", text: "Fitted, connected and tested by our own team, snagging closed before sign-off", more: "Each installed item is tested and documented, and a snagging list is closed with you before sign-off." },
+      { label: "After-sales support", text: "Maintenance visits, spare parts and adjustments for as long as the space is in use", more: "We stay available after handover for service visits, spare parts and adjustments, so the installation keeps performing as designed." },
     ],
     stagesImage: "/images/services/installation/stages.jpg",
     recentWork: {
