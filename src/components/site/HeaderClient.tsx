@@ -245,9 +245,11 @@ export function HeaderClient({ variant = "solid" }: Props) {
               setSearchOpen((v) => !v);
             }}
             aria-expanded={searchOpen}
-            className={link(searchOpen)}
+            aria-label={t.nav.search}
+            title={t.nav.search}
+            className={cn(link(searchOpen), "!h-auto transition-colors hover:text-accent")}
           >
-            {t.nav.search}
+            <SearchIcon className="size-5" />
           </button>
           {accountLinks.slice(RIGHT_LINKS.length).map((l) => (
             <Link key={l.label} href={l.href} className={link(isActive(l.href))} onMouseEnter={() => setOpen(false)}>
