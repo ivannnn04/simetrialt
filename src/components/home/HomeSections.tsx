@@ -5,10 +5,8 @@ import type { ProductCardData } from "@/components/catalogue/ProductCard";
 import { ProductSlider } from "@/components/catalogue/ProductSlider";
 import { Badge } from "@/components/ui/Badge";
 import Link from "@/components/ui/Link";
-import { OptImage } from "@/components/ui/OptImage";
+import Image from "next/image";
 import { ArrowIcon } from "@/components/ui/Icons";
-import { term } from "@/i18n/dictionaries";
-import type { HomeCategory } from "@/lib/products";
 import { SiteHeader } from "@/components/site/Header";
 import { FeatureSlider, type FeatureSlide } from "@/components/home/FeatureSlider";
 import { CountUp } from "@/components/ui/CountUp";
@@ -121,8 +119,14 @@ export async function ProductLine({ products, title, cta, className = "pt-[120px
 
 // ---------- Catalogue categories (home: "Our products") ----------
 
-/** The main catalogue categories as large tiles (same panel look as the product cards) linking to the filtered catalogue. */
-export async function CategoryTiles({ categories, className = "pt-[120px]" }: { categories: HomeCategory[]; className?: string }) {
+const CATEGORY_TILES = [
+  { slug: "furniture", image: "/images/home/cat-furniture.webp" },
+  { slug: "lighting", image: "/images/home/cat-lighting.webp" },
+  { slug: "decor", image: "/images/home/cat-decor.webp" },
+] as const;
+
+/** The main catalogue categories as large tiles (Figma "cards", node 4550:33787) linking to the filtered catalogue. */
+export async function CategoryTiles({ className = "pt-[120px]" }: { className?: string }) {
   const t = await getT();
   const labels: Record<string, string> = { furniture: t.footer.products.furniture, lighting: t.footer.products.lighting, decor: t.footer.products.decor };
   return (
@@ -132,20 +136,13 @@ export async function CategoryTiles({ categories, className = "pt-[120px]" }: { 
           <h2 className="text-[36px] font-medium leading-[1.1] tracking-[-0.04em] text-ink md:text-[52px]">{t.home.productLine.title}</h2>
         </div>
         <ul className="grid w-full grid-cols-1 gap-4 md:grid-cols-3">
-          {categories.map((c) => (
+          {CATEGORY_TILES.map((c) => (
             <li key={c.slug} className="group relative flex h-[449px] flex-col justify-between overflow-hidden bg-[#f2f2f2] p-4">
-              <Link href={`/catalogue?category=${c.slug}`} className="absolute inset-0" aria-label={labels[c.slug] ?? c.name} />
-              {c.image && (
-                <div className="pointer-events-none absolute inset-0 m-auto h-[62%] w-[85%]">
-                  <OptImage src={c.image} alt="" sizes="(min-width: 1280px) 384px, (min-width: 768px) 33vw, 100vw" quality={75} lazy className="object-contain transition-transform duration-500 ease-out group-hover:scale-105" />
-                </div>
-              )}
-              <div className="pointer-events-none relative flex flex-col gap-[5px] leading-none">
-                <p className="text-[20px] font-medium tracking-[-0.04em] text-black">{labels[c.slug] ?? term(t, c.name)}</p>
-                {c.typologies.length > 0 && (
-                  <p className="max-w-[80%] text-[13px] leading-[1.3] tracking-[-0.04em] text-tertiary">{c.typologies.map((x) => term(t, x)).join(" · ")}</p>
-                )}
+              <Link href={`/catalogue?category=${c.slug}`} className="absolute inset-0" aria-label={labels[c.slug]} />
+              <div className="pointer-events-none absolute inset-x-4 bottom-4 top-[47px]">
+                <Image src={c.image} alt="" fill sizes="(min-width: 1280px) 416px, (min-width: 768px) 33vw, 100vw" quality={85} className="object-contain transition-transform duration-500 ease-out group-hover:scale-105" />
               </div>
+              <p className="pointer-events-none relative text-[20px] font-medium leading-none tracking-[-0.04em] text-black">{labels[c.slug]}</p>
               <span className="pointer-events-none relative flex size-[46px] items-center justify-center self-end border border-line text-ink transition-colors group-hover:border-dark group-hover:bg-dark group-hover:text-white">
                 <ArrowIcon />
               </span>
@@ -163,6 +160,18 @@ export async function CategoryTiles({ categories, className = "pt-[120px]" }: { 
 const BRANDS = ["Kartell", "Moooi", "Luceplan", "Dorelan", "Marset", "Tom Dixon", "Flos", "Vibia"];
 const brandSlug = (name: string) => name.toLowerCase().replace(/\s+/g, "-");
 
+/** Manufacturer logos, one colour (#57595B) via a CSS mask; [file, width, height] in px. */
+const BRAND_LOGOS: Record<string, [string, number, number]> = {
+  Kartell: ["kartell.svg", 150, 44],
+  Moooi: ["moooi.svg", 150, 26],
+  Luceplan: ["luceplan.svg", 48, 48],
+  Dorelan: ["dorelan.png", 130, 30],
+  Marset: ["marset.svg", 120, 28],
+  "Tom Dixon": ["tom-dixon.svg", 92, 44],
+  Flos: ["flos.svg", 100, 38],
+  Vibia: ["vibia.svg", 110, 29],
+};
+
 export async function BrandsSection() {
   const t = await getT();
   // The strip is duplicated so the marquee can loop seamlessly (translateX -50%).
@@ -178,9 +187,25 @@ export async function BrandsSection() {
                 <Link
                   href={`/brands/${brandSlug(brand)}`}
                   tabIndex={i >= BRANDS.length ? -1 : undefined}
-                  className="flex h-24 w-[233px] items-center justify-center border border-line transition-colors duration-300 hover:border-ink"
+                  className="group flex h-24 w-[233px] items-center justify-center border border-line transition-colors duration-300 hover:border-ink"
                 >
-                  <span className="text-[22px] font-semibold lowercase tracking-[-0.04em] text-ink">{brand}</span>
+                  <span
+                    role="img"
+                    aria-label={brand}
+                    className="block bg-[#57595b] transition-colors duration-300 group-hover:bg-ink"
+                    style={{
+                      width: BRAND_LOGOS[brand][1],
+                      height: BRAND_LOGOS[brand][2],
+                      maskImage: `url(/images/brands/${BRAND_LOGOS[brand][0]})`,
+                      WebkitMaskImage: `url(/images/brands/${BRAND_LOGOS[brand][0]})`,
+                      maskRepeat: "no-repeat",
+                      WebkitMaskRepeat: "no-repeat",
+                      maskPosition: "center",
+                      WebkitMaskPosition: "center",
+                      maskSize: "contain",
+                      WebkitMaskSize: "contain",
+                    }}
+                  />
                 </Link>
               </li>
             ))}
