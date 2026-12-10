@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "@/components/ui/Link";
 import { SiteHeader } from "@/components/site/Header";
-import { Photo } from "@/components/ui/Photo";
 import { MailIcon, PhoneIcon, PinIcon } from "@/components/ui/Icons";
 import { Breadcrumbs } from "@/components/site/Breadcrumbs";
 import { ContactSection } from "@/components/contact/ContactSection";
@@ -58,7 +57,6 @@ export default async function ContactPage({ searchParams }: { searchParams: Prom
               ))}
             </div>
           </div>
-          <Photo src="/images/contact/hero.jpg" position="bottom" className="h-[360px] w-full sm:h-[420px] md:h-[480px] xl:aspect-[1440/512] xl:h-auto xl:min-h-[480px]" />
         </div>
       </section>
 
