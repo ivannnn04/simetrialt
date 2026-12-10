@@ -1,3 +1,4 @@
+import { unstable_cache } from "next/cache";
 import type { Category, Product, ProductImage } from "@prisma/client";
 import { db, tryDb } from "@/lib/db";
 import { formatPrice, shopPrice } from "@/lib/slug";
@@ -104,24 +105,42 @@ const HOME_CATEGORIES: { slug: string; name: string }[] = [
   { slug: "decor", name: "Decor (Accessories)" },
 ];
 
-/** The main catalogue categories for the home page: one photo and the main product types each. Never throws on DB outages. */
-export async function getHomeCategories(): Promise<HomeCategory[]> {
-  const rows = await tryDb("getHomeCategories", async () =>
+/**
+ * Reads the per-group summary (ProductGroupStat, the same table the catalogue lists from) instead of scanning the
+ * products, and is cached for ten minutes: the products table has hundreds of thousands of rows.
+ */
+const readHomeCategories = unstable_cache(
+  async (): Promise<HomeCategory[]> =>
     Promise.all(
       HOME_CATEGORIES.map(async (c) => {
-        const where = { published: true, category: { slug: c.slug } };
-        const [photo, types] = await Promise.all([
-          db.product.findFirst({
-            where: { ...where, images: { some: {} } },
-            orderBy: { updatedAt: "desc" },
-            select: { images: { orderBy: { sort: "asc" }, take: 1, select: { url: true } } },
-          }),
-          db.product.groupBy({ by: ["typology"], where: { ...where, typology: { not: null } }, _count: { _all: true }, orderBy: { _count: { typology: "desc" } }, take: 4 }),
+        const [types, reps] = await Promise.all([
+          db.$queryRaw<{ typology: string }[]>`
+            SELECT s.typology FROM "ProductGroupStat" s
+            WHERE s.typology IS NOT NULL AND s."categoryId" = (SELECT id FROM "Category" WHERE slug = ${c.slug})
+            GROUP BY s.typology ORDER BY COUNT(*) DESC LIMIT 4`,
+          db.$queryRaw<{ rep: string }[]>`
+            SELECT s."repNewest" AS rep FROM "ProductGroupStat" s
+            WHERE s."categoryId" = (SELECT id FROM "Category" WHERE slug = ${c.slug})
+            ORDER BY s."maxUpdated" DESC LIMIT 40`,
         ]);
-        return { ...c, image: photo?.images[0]?.url ?? null, typologies: types.map((x) => x.typology!).filter(Boolean) };
+        const products = reps.length
+          ? await db.product.findMany({
+              where: { id: { in: reps.map((r) => r.rep) }, published: true, images: { some: {} } },
+              select: { id: true, images: { orderBy: { sort: "asc" }, take: 1, select: { url: true } } },
+            })
+          : [];
+        const byId = new Map(products.map((p) => [p.id, p.images[0]?.url ?? null]));
+        const image = reps.map((r) => byId.get(r.rep)).find(Boolean) ?? null;
+        return { ...c, image, typologies: types.map((x) => x.typology) };
       })
-    )
-  );
+    ),
+  ["home-categories"],
+  { revalidate: 600, tags: ["catalogue"] }
+);
+
+/** The main catalogue categories for the home page: one photo and the main product types each. Never throws on DB outages. */
+export async function getHomeCategories(): Promise<HomeCategory[]> {
+  const rows = await tryDb("getHomeCategories", () => readHomeCategories());
   return rows ?? HOME_CATEGORIES.map((c) => ({ ...c, image: null, typologies: [] }));
 }
 
