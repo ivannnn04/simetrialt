@@ -55,39 +55,56 @@ export const KEYS = {
 } as const;
 
 const CACHE_MS = 30_000;
-const cache = new Map<string, { at: number; value: unknown }>();
+type Rows = Map<string, string>;
+let rows: { at: number; value: Rows } | null = null;
+let loading: Promise<Rows> | null = null;
 
-/** Reads one JSON setting with a short in-memory cache; `undefined` when unset or the DB is down. */
-export async function readSetting<T>(key: string): Promise<T | undefined> {
-  const hit = cache.get(key);
-  if (hit && Date.now() - hit.at < CACHE_MS) return hit.value as T | undefined;
-  const row = await tryDb(`setting ${key}`, () => db.setting.findUnique({ where: { key } }));
-  let value: T | undefined;
-  if (row?.value) {
-    try {
-      value = JSON.parse(row.value) as T;
-    } catch {
-      value = undefined;
-    }
+/** One query loads every site-content setting (content/data/site keys) instead of one per key. */
+async function loadRows(): Promise<Rows> {
+  if (rows && Date.now() - rows.at < CACHE_MS) return rows.value;
+  if (!loading) {
+    loading = tryDb("site settings", () =>
+      db.setting.findMany({
+        where: { OR: [{ key: { startsWith: "content:" } }, { key: { startsWith: "data:" } }, { key: { startsWith: "site:" } }] },
+      })
+    )
+      .then((list) => {
+        const value: Rows = new Map((list ?? []).map((r) => [r.key, r.value]));
+        rows = { at: Date.now(), value };
+        return value;
+      })
+      .finally(() => {
+        loading = null;
+      });
   }
-  cache.set(key, { at: Date.now(), value });
-  return value;
+  return loading;
+}
+
+/** Reads one JSON setting from the shared cache; `undefined` when unset or the DB is down. */
+export async function readSetting<T>(key: string): Promise<T | undefined> {
+  const raw = (await loadRows()).get(key);
+  if (!raw) return undefined;
+  try {
+    return JSON.parse(raw) as T;
+  } catch {
+    return undefined;
+  }
 }
 
 /** Writes one JSON setting (admin only; throws when the DB is unavailable). */
 export async function writeSetting(key: string, value: unknown): Promise<void> {
   const serialized = JSON.stringify(value);
   await db.setting.upsert({ where: { key }, update: { value: serialized }, create: { key, value: serialized } });
-  cache.delete(key);
+  rows = null;
 }
 
 export async function deleteSetting(key: string): Promise<void> {
   await db.setting.deleteMany({ where: { key } });
-  cache.delete(key);
+  rows = null;
 }
 
 export function clearContentCache() {
-  cache.clear();
+  rows = null;
 }
 
 // ---------- readers used by the public site ----------

@@ -25,11 +25,9 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang={locale} className="h-full antialiased">
       <head>
-        <link rel="preconnect" href="https://api.fontshare.com" />
-        <link
-          rel="stylesheet"
-          href="https://api.fontshare.com/v2/css?f[]=switzer@400,500,600,700&display=swap"
-        />
+        <link rel="preload" href="/fonts/Switzer-400.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
+        <link rel="preload" href="/fonts/Switzer-500.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
+        <link rel="preconnect" href="https://jth6ssfrzs8xhz2t.public.blob.vercel-storage.com" crossOrigin="anonymous" />
       </head>
       <body className="min-h-full flex flex-col">
         <LocaleProvider locale={locale} overrides={overrides} contacts={contacts}>

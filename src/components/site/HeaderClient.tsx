@@ -188,10 +188,10 @@ export function HeaderClient({ variant = "solid" }: Props) {
     const path = href.split("?")[0];
     return path !== "/" && (pathname === path || pathname.startsWith(`${path}/`));
   };
-  const link = (active: boolean) =>
+  const link = (active: boolean, alwaysAccent = false) =>
     cn(
       "ul-link flex h-4 items-center gap-1 text-[14px] leading-none tracking-[-0.04em] whitespace-nowrap",
-      active ? "text-accent" : solid ? "text-black" : "text-white"
+      active || alwaysAccent ? "text-accent" : solid ? "text-black" : "text-white"
     );
 
   return (
@@ -221,7 +221,7 @@ export function HeaderClient({ variant = "solid" }: Props) {
             <CaretIcon className={cn("transition-transform", open && "rotate-180")} />
           </button>
           {LEFT_LINKS.map((l) => (
-            <Link key={l.label} href={l.href} className={link(isActive(l.href))} onMouseEnter={() => setOpen(false)}>
+            <Link key={l.label} href={l.href} className={link(isActive(l.href), l.href === "/outlet")} onMouseEnter={() => setOpen(false)}>
               {l.label}
             </Link>
           ))}
@@ -456,7 +456,7 @@ export function HeaderClient({ variant = "solid" }: Props) {
                   <Link
                     href={l.href}
                     onClick={() => setMobileOpen(false)}
-                    className={cn("flex items-center justify-between py-5 text-[24px] font-medium leading-none tracking-[-0.04em]", isActive(l.href) ? "text-accent" : "text-black")}
+                    className={cn("flex items-center justify-between py-5 text-[24px] font-medium leading-none tracking-[-0.04em]", isActive(l.href) || l.href === "/outlet" ? "text-accent" : "text-black")}
                   >
                     {l.label}
                   </Link>
