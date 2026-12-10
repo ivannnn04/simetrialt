@@ -95,7 +95,7 @@ export async function ServicesList({ className, stack = false }: ServicesListPro
           return (
         <Card
           key={s.number}
-          className={cn("border-t border-line bg-cream pb-10 pt-6 md:py-[50px]", stack && "relative lg:min-h-[500px]", pinned && "services-card cursor-pointer")}
+          className={cn("border-t border-line bg-cream pb-10 pt-6 md:py-[50px]", stack && "relative lg:min-h-[500px]", pinned && "services-card group/stack cursor-pointer")}
           style={style}
         >
           <div
@@ -118,7 +118,7 @@ export async function ServicesList({ className, stack = false }: ServicesListPro
                       </li>
                     ))}
                   </ul>
-                  <h2 className="text-[36px] font-medium leading-[1.1] tracking-[-0.04em] text-ink md:text-[52px]">
+                  <h2 className={cn("text-[36px] font-medium leading-[1.1] tracking-[-0.04em] text-ink transition-colors duration-300 md:text-[52px]", pinned && "group-hover/stack:text-accent")}>
                     {s.title}
                   </h2>
                 </div>
