@@ -32,14 +32,14 @@ export type AlbumPdfInput = {
   labels: AlbumPdfLabels;
 };
 
-const INK = "#282828";
-const BODY = "#6e6e6e";
-const SECONDARY = "#898989";
-const LINE = "#d9d9d9";
-const LIGHT = "#f2f2f2";
-const CREAM = "#f9f8f4";
+export const INK = "#282828";
+export const BODY = "#6e6e6e";
+export const SECONDARY = "#898989";
+export const LINE = "#d9d9d9";
+export const LIGHT = "#f2f2f2";
+export const CREAM = "#f9f8f4";
 
-const eur = (cents: number) =>
+export const eur = (cents: number) =>
   `EUR ${(cents / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 /** Liberation Sans (Helvetica metrics) subset with Lithuanian diacritics; jsPDF's built-in fonts only cover Latin-1. */
@@ -55,7 +55,7 @@ async function fontBase64(file: string): Promise<string> {
 }
 
 /** Registers the regular and bold faces; falls back to helvetica if the files cannot be fetched. */
-async function registerFont(doc: jsPDF): Promise<string> {
+export async function registerFont(doc: jsPDF): Promise<string> {
   try {
     const [regular, bold] = await Promise.all([fontBase64("LiberationSans-Regular.ttf"), fontBase64("LiberationSans-Bold.ttf")]);
     doc.addFileToVFS("LiberationSans-Regular.ttf", regular);
@@ -70,7 +70,7 @@ async function registerFont(doc: jsPDF): Promise<string> {
 }
 
 /** Tints the header wordmark PNG (logo = alpha channel) with the wanted colour and returns a PNG data URL. */
-async function logoPng(color: string): Promise<string> {
+export async function logoPng(color: string): Promise<string> {
   const img = await new Promise<HTMLImageElement>((resolve, reject) => {
     const el = new Image();
     el.onload = () => resolve(el);

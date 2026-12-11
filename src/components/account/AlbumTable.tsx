@@ -15,6 +15,7 @@ import {
 } from "@/lib/albums-store";
 import { AutoNote } from "@/components/account/AutoNote";
 import { sendCollectionEnquiry } from "@/actions/collection-enquiry";
+import { getAlbumPdfProducts } from "@/actions/album-pdf-data";
 import {
   ProductCard,
   type ProductCardData,
@@ -220,14 +221,54 @@ export function AlbumTable({
     }
   };
 
-  const [exporting, setExporting] = useState(false);
-  const exportPdf = async () => {
-    setExporting(true);
+  // three PDFs from the album: the quotation, one sheet per product, and the project presentation
+  const [exporting, setExporting] = useState<"estimate" | "sheets" | "deck" | null>(null);
+  const exportPdf = async (kind: "estimate" | "sheets" | "deck") => {
+    setExporting(kind);
     try {
-      const { downloadAlbumPdf } = await import("@/lib/album-pdf");
-      await downloadAlbumPdf(pdfInput());
+      if (kind === "estimate") {
+        const { downloadAlbumPdf } = await import("@/lib/album-pdf");
+        await downloadAlbumPdf(pdfInput());
+        return;
+      }
+      const base = pdfInput();
+      const all = groups.flatMap((g) => g.rows);
+      const extra = new Map((await getAlbumPdfProducts(all.map((r) => r.productId))).map((x) => [x.id, x]));
+      const richGroups = groups.map((g) => ({
+        name: g.section ? g.section.name : sections.length ? a.pdfDoc.unsorted : "",
+        note: g.section?.note ?? "",
+        items: g.rows.map((r) => {
+          const x = extra.get(r.productId);
+          return {
+            name: r.name,
+            brand: r.brand,
+            category: term(t, r.category),
+            sku: x?.sku ?? "",
+            url: `${window.location.origin}${r.href}`,
+            quantity: r.quantity,
+            unitCents: r.priceCents,
+            note: r.note,
+            dimensions: x?.dimensions ?? "",
+            materials: x?.materials ?? "",
+            specs: x?.specs ?? [],
+            description: x?.description ?? "",
+            cutoutUrl: x?.cutoutUrl ?? r.image ?? null,
+            interiorUrl: x?.interiorUrl ?? null,
+          };
+        }),
+      }));
+      const input = { collectionName: base.collectionName, reference: base.reference, customer: base.customer, note: base.note, labels: base.labels, groups: richGroups };
+      if (kind === "sheets") {
+        const { buildSheetsPdf } = await import("@/lib/album-pdf-sheets");
+        const { doc, file } = await buildSheetsPdf(input);
+        doc.save(file);
+      } else {
+        const { buildDeckPdf } = await import("@/lib/album-pdf-deck");
+        const { doc, file } = await buildDeckPdf(input);
+        doc.save(file);
+      }
     } finally {
-      setExporting(false);
+      setExporting(null);
     }
   };
 
@@ -576,14 +617,17 @@ export function AlbumTable({
                   </Link>
                 </p>
               )}
-              <button
-                type="button"
-                onClick={exportPdf}
-                disabled={exporting}
-                className="flex h-[39px] items-center justify-center border border-dark px-8 text-[13px] font-medium text-black transition-colors duration-300 hover:bg-dark hover:text-white disabled:opacity-50"
-              >
-                {exporting ? a.summary.preparing : a.summary.pdf}
-              </button>
+              {(["estimate", "sheets", "deck"] as const).map((kind) => (
+                <button
+                  key={kind}
+                  type="button"
+                  onClick={() => exportPdf(kind)}
+                  disabled={exporting !== null || rows.length === 0}
+                  className="flex h-[39px] items-center justify-center border border-dark px-8 text-[13px] font-medium text-black transition-colors duration-300 hover:bg-dark hover:text-white disabled:opacity-50"
+                >
+                  {exporting === kind ? a.summary.preparing : a.summary[kind === "estimate" ? "pdfEstimate" : kind === "sheets" ? "pdfSheets" : "pdfDeck"]}
+                </button>
+              ))}
             </div>
           </aside>
         </div>
