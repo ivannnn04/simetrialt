@@ -13,7 +13,8 @@ const norm = (o: { value: string; label: string } | string) => (typeof o === "st
 
 function FilterSection({ group, selected, onToggle }: { group: FilterGroup; selected: string[]; onToggle: (v: string) => void }) {
   const t = useT();
-  const [open, setOpen] = useState(true);
+  // closed when the catalogue opens; a group with an active choice starts open so the choice stays visible
+  const [open, setOpen] = useState(selected.length > 0);
   return (
     <div className="flex w-full flex-col gap-[15px]">
       <button type="button" onClick={() => setOpen((v) => !v)} className="flex w-full items-center justify-between gap-2">
@@ -86,39 +87,45 @@ export function Filters({ groups, basePath = "/catalogue" }: { groups: FilterGro
       else p.delete("max");
     });
 
+  const [priceOpen, setPriceOpen] = useState(Boolean(min || max));
   const price = (
     <div key="price" className="flex w-full flex-col gap-[15px]">
-      <span className="flex items-center gap-2 text-[15px] font-semibold uppercase leading-none tracking-[-0.02em] text-[#0a0a0a]">
-        <span className="size-1.5 shrink-0 rounded-full bg-[#0a0a0a]" />
-        {t.catalogue.price}
-      </span>
-      <div className="flex items-center gap-[9px]">
-        <input
-          value={min}
-          onChange={(e) => setMin(e.target.value)}
-          onBlur={applyPrice}
-          onKeyDown={(e) => e.key === "Enter" && applyPrice()}
-          placeholder={t.catalogue.min}
-          inputMode="numeric"
-          className="min-w-0 flex-1 border border-[#ddd] bg-transparent px-[10px] py-2 text-[14px] leading-none tracking-[-0.04em] placeholder:text-black focus:outline-none"
-        />
-        <span className="text-[12px] text-[#8a8473]">—</span>
-        <input
-          value={max}
-          onChange={(e) => setMax(e.target.value)}
-          onBlur={applyPrice}
-          onKeyDown={(e) => e.key === "Enter" && applyPrice()}
-          placeholder={t.catalogue.max}
-          inputMode="numeric"
-          className="min-w-0 flex-1 border border-[#ddd] bg-transparent px-[10px] py-2 text-[14px] leading-none tracking-[-0.04em] placeholder:text-black focus:outline-none"
-        />
-      </div>
+      <button type="button" onClick={() => setPriceOpen((v) => !v)} className="flex w-full items-center justify-between gap-2">
+        <span className="flex items-center gap-2 text-[15px] font-semibold uppercase leading-none tracking-[-0.02em] text-[#0a0a0a]">
+          <span className="size-1.5 shrink-0 rounded-full bg-[#0a0a0a]" />
+          {t.catalogue.price}
+        </span>
+        <CaretIcon className={cn("size-6 shrink-0 transition-transform", priceOpen && "rotate-180")} />
+      </button>
+      {priceOpen && (
+        <div className="flex items-center gap-[9px]">
+          <input
+            value={min}
+            onChange={(e) => setMin(e.target.value)}
+            onBlur={applyPrice}
+            onKeyDown={(e) => e.key === "Enter" && applyPrice()}
+            placeholder={t.catalogue.min}
+            inputMode="numeric"
+            className="min-w-0 flex-1 border border-[#ddd] bg-transparent px-[10px] py-2 text-[14px] leading-none tracking-[-0.04em] placeholder:text-black focus:outline-none"
+          />
+          <span className="text-[12px] text-[#8a8473]">—</span>
+          <input
+            value={max}
+            onChange={(e) => setMax(e.target.value)}
+            onBlur={applyPrice}
+            onKeyDown={(e) => e.key === "Enter" && applyPrice()}
+            placeholder={t.catalogue.max}
+            inputMode="numeric"
+            className="min-w-0 flex-1 border border-[#ddd] bg-transparent px-[10px] py-2 text-[14px] leading-none tracking-[-0.04em] placeholder:text-black focus:outline-none"
+          />
+        </div>
+      )}
     </div>
   );
 
   // Figma order: Typology, Brands, Price, On display, Material (Category first when the page lists several).
   // Category is never a sidebar group: it comes from the Products menu / footer links.
-  const ORDER = ["typology", "brand", "availability", "display", "material", "features"];
+  const ORDER = ["collection", "typology", "brand", "availability", "display", "material", "features"];
   const sorted = groups.filter((g) => g.key !== "category").sort((a, b) => ORDER.indexOf(a.key) - ORDER.indexOf(b.key));
   const sections: React.ReactNode[] = [];
   sorted.forEach((g) => {

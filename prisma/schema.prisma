@@ -231,6 +231,15 @@ model ProductText {
   description String
 }
 
+/// Editor-set flags of a variant group (key = groupKey, or the product id when it has none). Read with raw SQL.
+model GroupFlag {
+  groupKey   String   @id
+  designIcon Boolean  @default(false)
+  updatedAt  DateTime @default(now())
+
+  @@index([designIcon])
+}
+
 /// One row per variant group, kept up to date by triggers on "Product" (see the product_group_stat migration); the catalogue
 /// list is sorted and paged from it. Read with raw SQL.
 model ProductGroupStat {

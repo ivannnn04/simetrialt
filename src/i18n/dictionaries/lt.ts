@@ -116,6 +116,8 @@ export const lt: Dictionary = {
     typology: "Tipologija",
     brands: "Prekės ženklai",
     "on display": "Eksponuojama",
+    "best sellers": "Perkamiausi",
+    "design icons": "Dizaino ikonos",
     material: "Medžiaga",
     "construction / features": "Konstrukcija / Savybės",
     "in showroom": "Salone",

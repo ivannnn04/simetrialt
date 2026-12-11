@@ -39,6 +39,13 @@ export default async function ProductsList({ searchParams }: { searchParams: Pro
     db.category.findMany({ orderBy: { sort: "asc" }, include: { _count: { select: { products: true } } } }),
     countExternalPhotos(),
   ]);
+  // which of these products belong to a group flagged "Design icon"
+  const flagged = products.length
+    ? await db
+        .$queryRaw<{ k: string }[]>`SELECT "groupKey" AS k FROM "GroupFlag" WHERE "designIcon" AND "groupKey" = ANY(${products.map((p) => p.groupKey ?? p.id)}::text[])`
+        .then((r) => new Set(r.map((x) => x.k)))
+        .catch(() => new Set<string>())
+    : new Set<string>();
   const pages = Math.max(1, Math.ceil(total / PER_PAGE));
   const href = (n: number) => `/admin/products?${new URLSearchParams({ ...(q ? { q } : {}), ...(n > 1 ? { page: String(n) } : {}) })}`;
   return (
@@ -113,6 +120,7 @@ export default async function ProductsList({ searchParams }: { searchParams: Pro
           published: p.published,
           inStock: p.inStock,
           image: p.images[0]?.url ?? null,
+          designIcon: flagged.has(p.groupKey ?? p.id),
         }))}
       />
 

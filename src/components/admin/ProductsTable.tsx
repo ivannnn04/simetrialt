@@ -3,7 +3,7 @@
 import { useActionState, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { deleteProducts, setProductsInStock } from "@/actions/products";
+import { deleteProducts, setDesignIcon, setProductsInStock } from "@/actions/products";
 import { Notice } from "@/components/admin/ui";
 import { formatPrice } from "@/lib/slug";
 
@@ -17,6 +17,8 @@ export type ProductRow = {
   published: boolean;
   inStock: boolean;
   image: string | null;
+  /** the product's variant group is flagged "Design icon" */
+  designIcon?: boolean;
 };
 
 /** Products list with row selection, "delete selected" and "delete all". */
@@ -41,6 +43,16 @@ export function ProductsTable({ products, total }: { products: ProductRow[]; tot
       router.refresh();
     });
   };
+  // optimistic "Design icon" flags (per product shown; the flag itself belongs to the whole variant group)
+  const [iconOverride, setIconOverride] = useState<Record<string, boolean>>({});
+  const designIcon = (p: ProductRow) => iconOverride[p.id] ?? !!p.designIcon;
+  const setIcon = (ids: string[], value: boolean) => {
+    setIconOverride((o) => ({ ...o, ...Object.fromEntries(ids.map((id) => [id, value])) }));
+    startStock(async () => {
+      await setDesignIcon(ids, value);
+      router.refresh();
+    });
+  };
   const confirmDelete = (message: string) => (e: React.FormEvent<HTMLFormElement>) => {
     if (!window.confirm(message)) e.preventDefault();
   };
@@ -57,6 +69,12 @@ export function ProductsTable({ products, total }: { products: ProductRow[]; tot
           </button>
           <button type="button" disabled={selected.size === 0 || stockPending} onClick={() => setStock([...selected], false)} className="rounded-md border border-zinc-300 px-3 py-1.5 text-sm hover:bg-zinc-50 disabled:opacity-40">
             Pažymėtus: nėra sandėlyje
+          </button>
+          <button type="button" disabled={selected.size === 0 || stockPending} onClick={() => setIcon([...selected], true)} className="rounded-md border border-zinc-300 px-3 py-1.5 text-sm hover:bg-zinc-50 disabled:opacity-40">
+            Pažymėtus: dizaino ikona
+          </button>
+          <button type="button" disabled={selected.size === 0 || stockPending} onClick={() => setIcon([...selected], false)} className="rounded-md border border-zinc-300 px-3 py-1.5 text-sm hover:bg-zinc-50 disabled:opacity-40">
+            Pažymėtus: ne dizaino ikona
           </button>
           <form action={remove} onSubmit={confirmDelete(`Ištrinti pažymėtus produktus (${selected.size})? Veiksmo atšaukti negalima.`)}>
             {[...selected].map((id) => <input key={id} type="hidden" name="ids" value={id} />)}
@@ -83,6 +101,7 @@ export function ProductsTable({ products, total }: { products: ProductRow[]; tot
             <th className="p-4 font-medium">Kategorija</th>
             <th className="p-4 font-medium">Kaina</th>
             <th className="p-4 font-medium">Sandėlyje</th>
+            <th className="p-4 font-medium">Dizaino ikona</th>
             <th className="p-4 font-medium">Būsena</th>
           </tr>
         </thead>
@@ -117,6 +136,18 @@ export function ProductsTable({ products, total }: { products: ProductRow[]; tot
                 </button>
               </td>
               <td className="p-4">
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={designIcon(p)}
+                  aria-label={`${p.name}: dizaino ikona`}
+                  onClick={() => setIcon([p.id], !designIcon(p))}
+                  className={"relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition " + (designIcon(p) ? "bg-amber-500" : "bg-zinc-300")}
+                >
+                  <span className={"inline-block h-4 w-4 rounded-full bg-white shadow transition " + (designIcon(p) ? "translate-x-[18px]" : "translate-x-0.5")} />
+                </button>
+              </td>
+              <td className="p-4">
                 {p.published ? (
                   <span className="rounded-full bg-green-100 px-2 py-0.5 text-xs text-green-700">Paskelbtas</span>
                 ) : (
@@ -127,7 +158,7 @@ export function ProductsTable({ products, total }: { products: ProductRow[]; tot
           ))}
           {products.length === 0 && (
             <tr>
-              <td colSpan={7} className="p-6 text-center text-zinc-500">Produktų dar nėra.</td>
+              <td colSpan={8} className="p-6 text-center text-zinc-500">Produktų dar nėra.</td>
             </tr>
           )}
         </tbody>

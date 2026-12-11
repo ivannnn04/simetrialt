@@ -128,6 +128,28 @@ export async function deleteProducts(_prev: BulkDeleteResult, formData: FormData
   }
 }
 
+/**
+ * Marks (or unmarks) the variant groups of the selected products as "Design icons" (the catalogue filter). The flag
+ * belongs to the group, so every colour / size of the product is covered at once.
+ */
+export async function setDesignIcon(ids: string[], value: boolean): Promise<{ groups: number }> {
+  await requireEditor();
+  const clean = [...new Set(ids.map(String).filter(Boolean))].slice(0, 2000);
+  if (!clean.length) return { groups: 0 };
+  const rows = await db.product.findMany({ where: { id: { in: clean } }, select: { id: true, groupKey: true } });
+  const keys = [...new Set(rows.map((r) => r.groupKey ?? r.id))];
+  for (let i = 0; i < keys.length; i += 200) {
+    const part = keys.slice(i, i + 200);
+    await db.$executeRaw`
+      INSERT INTO "GroupFlag" ("groupKey", "designIcon", "updatedAt")
+      SELECT k, ${value}, NOW() FROM UNNEST(${part}::text[]) AS k
+      ON CONFLICT ("groupKey") DO UPDATE SET "designIcon" = EXCLUDED."designIcon", "updatedAt" = NOW()`;
+  }
+  revalidatePath("/catalogue");
+  revalidatePath("/admin/products");
+  return { groups: keys.length };
+}
+
 /** Recomputes the variant group of every product from its name (used once after the variants feature shipped, or after bulk edits). */
 export async function regroupProducts(): Promise<{ products: number; groups: number }> {
   await requireEditor();

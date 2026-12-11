@@ -61,6 +61,7 @@ export async function loadCatalogue(sp: Search, opts: { saleOnly?: boolean; perP
   const material = list(sp.material);
   const display = list(sp.display);
   const availability = list(sp.availability);
+  const collection = list(sp.collection).filter((c) => c === "Best sellers" || c === "Design icons");
   const features = list(sp.features);
   const min = Number(sp.min) || undefined;
   const max = Number(sp.max) || undefined;
@@ -78,11 +79,12 @@ export async function loadCatalogue(sp: Search, opts: { saleOnly?: boolean; perP
     // One card per variant group. The groups are formed, sorted and paged by the database (GROUP BY), so a page
     // reads only its own groups however large the catalogue grows; the filter lists are cached for a few minutes.
     const [paged, options] = await Promise.all([
-      pageOfGroups({ category, typology, brand, material, display, availability, min, max, saleOnly: !!opts.saleOnly }, sort, page, perPage),
+      pageOfGroups({ category, typology, brand, material, display, availability, collection, min, max, saleOnly: !!opts.saleOnly }, sort, page, perPage),
       filterOptions(category, !!opts.saleOnly),
     ]);
-    const { categories, typologies, brands, materialOptions, stocked } = options;
+    const { categories, typologies, brands, materialOptions, stocked, collections } = options;
     groups = [
+      { key: "collection", label: "Collections", options: collections },
       { key: "typology", label: "Typology", options: typologies },
       { key: "brand", label: "Brands", options: brands },
       { key: "availability", label: "Availability", options: stocked ? ["In stock"] : [] },
@@ -161,10 +163,26 @@ type GroupFilter = {
   material: string[];
   display: string[];
   availability: string[];
+  /** "Best sellers" (most added to albums / quoted) and / or "Design icons" (flagged by an editor) */
+  collection: string[];
   min?: number;
   max?: number;
   saleOnly: boolean;
 };
+
+/** Groups most often put into albums or quotes (the "Best sellers" list: the top 24 with at least one). */
+const BEST_SELLER_KEYS = Prisma.sql`SELECT b.k FROM (
+  SELECT COALESCE(p."groupKey", p.id) AS k, COUNT(*) AS c
+  FROM (SELECT "productId" FROM "CollectionItem" UNION ALL SELECT "productId" FROM "QuoteItem" WHERE "productId" IS NOT NULL) x
+  JOIN "Product" p ON p.id = x."productId" GROUP BY 1 ORDER BY c DESC LIMIT 24) b`;
+
+/** The "Collections" filter as a condition on a group-key expression (OR when both are chosen); null when none is chosen. */
+function collectionCond(col: Prisma.Sql, chosen: string[]): Prisma.Sql | null {
+  const parts: Prisma.Sql[] = [];
+  if (chosen.includes("Design icons")) parts.push(Prisma.sql`${col} IN (SELECT "groupKey" FROM "GroupFlag" WHERE "designIcon")`);
+  if (chosen.includes("Best sellers")) parts.push(Prisma.sql`${col} IN (${BEST_SELLER_KEYS})`);
+  return parts.length ? Prisma.sql`(${Prisma.join(parts, " OR ")})` : null;
+}
 
 /** the sort as an aggregate over a group's matching rows (the first row in list order represents the group) */
 const GROUP_ORDER: Record<string, Prisma.Sql> = {
@@ -212,6 +230,8 @@ const pageOfGroups = unstable_cache(
       if (f.category.length) sc.push(Prisma.sql`s."categoryId" IN (SELECT id FROM "Category" WHERE slug IN (${Prisma.join(f.category)}))`);
       if (f.typology.length) sc.push(Prisma.sql`s.typology IN (${Prisma.join(f.typology)})`);
       if (f.brand.length) sc.push(Prisma.sql`s.brand IN (${Prisma.join(f.brand)})`);
+      const cc = collectionCond(Prisma.sql`s."groupKey"`, f.collection);
+      if (cc) sc.push(cc);
       const w = Prisma.join(sc, " AND ");
       const o = STAT_ORDER[sort] ?? STAT_ORDER.relevance;
       const [rows, [{ n }]] = await Promise.all([
@@ -234,6 +254,8 @@ const pageOfGroups = unstable_cache(
     if (f.material.length) cond.push(Prisma.sql`p.material IN (${Prisma.join(f.material)})`);
     if (f.display.length === 1) cond.push(Prisma.sql`p."inShowroom" = ${f.display[0] === "In showroom"}`);
     if (f.availability.includes("In stock")) cond.push(Prisma.sql`p."inStock" = true`);
+    const ccp = collectionCond(Prisma.sql`COALESCE(p."groupKey", p.id)`, f.collection);
+    if (ccp) cond.push(ccp);
     if (f.min) cond.push(Prisma.sql`p."priceCents" >= ${f.min * 100}`);
     if (f.max) cond.push(Prisma.sql`p."priceCents" <= ${f.max * 100}`);
     const whereSql = Prisma.join(cond, " AND ");
@@ -308,8 +330,14 @@ async function buildFilterOptions(category: string[], saleOnly: boolean, fromSta
       .slice(0, 20)
       .map((m) => m.value)
       .sort((a, b) => a.localeCompare(b));
+    // "Collections" appear only when they would show something
+    const [hasIcons, hasBest] = await Promise.all([
+      db.$queryRaw<{ e: boolean }[]>`SELECT EXISTS (SELECT 1 FROM "GroupFlag" WHERE "designIcon") AS e`.then((r) => r[0]?.e === true).catch(() => false),
+      db.$queryRaw<{ e: boolean }[]>`SELECT (EXISTS (SELECT 1 FROM "CollectionItem") OR EXISTS (SELECT 1 FROM "QuoteItem" WHERE "productId" IS NOT NULL)) AS e`.then((r) => r[0]?.e === true).catch(() => false),
+    ]);
     return {
       categories,
+      collections: [...(hasBest ? ["Best sellers"] : []), ...(hasIcons ? ["Design icons"] : [])],
       typologies: typologies.map((t) => t.v).filter(Boolean),
       brands: brands.map((b) => b.v).filter(Boolean),
       materialOptions,
