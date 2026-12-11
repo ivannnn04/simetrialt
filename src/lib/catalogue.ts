@@ -63,6 +63,7 @@ export async function loadCatalogue(sp: Search, opts: { saleOnly?: boolean; perP
   const availability = list(sp.availability);
   const collection = list(sp.collection).filter((c) => c === "Best sellers" || c === "Design icons");
   const features = list(sp.features);
+  const q = (typeof sp.q === "string" ? sp.q : "").trim().slice(0, 80);
   const min = Number(sp.min) || undefined;
   const max = Number(sp.max) || undefined;
   const sort = typeof sp.sort === "string" && sp.sort in SORTS ? sp.sort : "relevance";
@@ -79,7 +80,7 @@ export async function loadCatalogue(sp: Search, opts: { saleOnly?: boolean; perP
     // One card per variant group. The groups are formed, sorted and paged by the database (GROUP BY), so a page
     // reads only its own groups however large the catalogue grows; the filter lists are cached for a few minutes.
     const [paged, options] = await Promise.all([
-      pageOfGroups({ category, typology, brand, material, display, availability, collection, min, max, saleOnly: !!opts.saleOnly }, sort, page, perPage),
+      pageOfGroups({ category, typology, brand, material, display, availability, collection, q, min, max, saleOnly: !!opts.saleOnly }, sort, page, perPage),
       filterOptions(category, !!opts.saleOnly),
     ]);
     const { categories, typologies, brands, materialOptions, stocked, collections } = options;
@@ -166,10 +167,20 @@ type GroupFilter = {
   availability: string[];
   /** "Best sellers" (most added to albums / quoted) and / or "Design icons" (flagged by an editor) */
   collection: string[];
+  /** free-text search in the filter panel: name, brand, typology or an exact article code */
+  q: string;
   min?: number;
   max?: number;
   saleOnly: boolean;
 };
+
+/** The search box of the filter panel as conditions on a group-key / name / brand / typology expression. */
+function searchCond(f: { q: string }, cols: { key: Prisma.Sql; name: Prisma.Sql; brand: Prisma.Sql; typology: Prisma.Sql }): Prisma.Sql | null {
+  if (!f.q) return null;
+  const like = `%${f.q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+  return Prisma.sql`(${cols.name} ILIKE ${like} OR ${cols.brand} ILIKE ${like} OR ${cols.typology} ILIKE ${like}
+    OR ${cols.key} IN (SELECT COALESCE(x."groupKey", x.id) FROM "Product" x WHERE x.sku = ${f.q}))`;
+}
 
 /** Groups most often put into albums or quotes (the "Best sellers" list: the top 24 with at least one). */
 const BEST_SELLER_KEYS = Prisma.sql`SELECT b.k FROM (
@@ -233,6 +244,8 @@ const pageOfGroups = unstable_cache(
       if (f.brand.length) sc.push(Prisma.sql`s.brand IN (${Prisma.join(f.brand)})`);
       const cc = collectionCond(Prisma.sql`s."groupKey"`, f.collection);
       if (cc) sc.push(cc);
+      const qc = searchCond(f, { key: Prisma.sql`s."groupKey"`, name: Prisma.sql`s."minName"`, brand: Prisma.sql`COALESCE(s.brand, '')`, typology: Prisma.sql`COALESCE(s.typology, '')` });
+      if (qc) sc.push(qc);
       const w = Prisma.join(sc, " AND ");
       const o = STAT_ORDER[sort] ?? STAT_ORDER.relevance;
       const [rows, [{ n }]] = await Promise.all([
@@ -257,6 +270,8 @@ const pageOfGroups = unstable_cache(
     if (f.availability.includes("In stock")) cond.push(Prisma.sql`p."inStock" = true`);
     const ccp = collectionCond(Prisma.sql`COALESCE(p."groupKey", p.id)`, f.collection);
     if (ccp) cond.push(ccp);
+    const qcp = searchCond(f, { key: Prisma.sql`COALESCE(p."groupKey", p.id)`, name: Prisma.sql`p.name`, brand: Prisma.sql`COALESCE(p.brand, '')`, typology: Prisma.sql`COALESCE(p.typology, '')` });
+    if (qcp) cond.push(qcp);
     if (f.min) cond.push(Prisma.sql`p."priceCents" >= ${f.min * 100}`);
     if (f.max) cond.push(Prisma.sql`p."priceCents" <= ${f.max * 100}`);
     const whereSql = Prisma.join(cond, " AND ");

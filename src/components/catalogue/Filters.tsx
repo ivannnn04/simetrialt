@@ -5,7 +5,7 @@ import { startTransition, useOptimistic, useState } from "react";
 import { useHref, useT } from "@/i18n/client";
 import { term, type Dictionary } from "@/i18n/dictionaries";
 import { cn } from "@/lib/cn";
-import { CaretIcon } from "@/components/ui/Icons";
+import { CaretIcon, SearchIcon } from "@/components/ui/Icons";
 
 export type FilterGroup = { key: string; label: string; options: { value: string; label: string }[] | string[] };
 
@@ -60,6 +60,7 @@ export function Filters({ groups, basePath = "/catalogue" }: { groups: FilterGro
   const params = new URLSearchParams(paramString);
   const [min, setMin] = useState(params.get("min") ?? "");
   const [max, setMax] = useState(params.get("max") ?? "");
+  const [query, setQuery] = useState(params.get("q") ?? "");
 
   const update = (mutate: (p: URLSearchParams) => void) => {
     const next = new URLSearchParams(params.toString());
@@ -77,6 +78,13 @@ export function Filters({ groups, basePath = "/catalogue" }: { groups: FilterGro
       p.delete(key);
       const next = current.includes(value) ? current.filter((v) => v !== value) : [...current, value];
       next.forEach((v) => p.append(key, v));
+    });
+
+  const applySearch = () =>
+    update((p) => {
+      const v = query.trim();
+      if (v) p.set("q", v);
+      else p.delete("q");
     });
 
   const applyPrice = () =>
@@ -138,6 +146,20 @@ export function Filters({ groups, basePath = "/catalogue" }: { groups: FilterGro
     <aside className="w-full lg:w-[302px] lg:shrink-0 lg:pr-10">
       {/* Figma "filters" panel (node 4217:46608): white card, 20/30px padding, 40px between groups */}
       <div className="flex w-full flex-col gap-10 bg-white px-5 py-[30px]">
+        {/* Figma "search project" (4578:50175): magnifier + 18px label on a bottom rule */}
+        <label className="flex w-full items-center gap-4 border-b border-[#d9d9d9] pb-2">
+          <SearchIcon className="size-6 shrink-0 text-black" />
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            onBlur={() => query.trim() !== (params.get("q") ?? "") && applySearch()}
+            onKeyDown={(e) => e.key === "Enter" && applySearch()}
+            placeholder={t.nav.search}
+            aria-label={t.nav.search}
+            className="min-w-0 flex-1 bg-transparent text-[18px] font-medium leading-none tracking-[-0.04em] text-[#57595b] placeholder:text-[#57595b] focus:outline-none"
+          />
+        </label>
         {sections}
         <button
           type="button"
