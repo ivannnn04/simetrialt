@@ -99,9 +99,9 @@ export async function SiteFooter() {
             </div>
             <div className="flex flex-col gap-4 border-l border-line pl-4">
               <p className="text-[12px] leading-none tracking-[-0.04em] text-body">{t.footer.contactUs}</p>
-              <div className="flex flex-col gap-4 md:flex-row md:flex-wrap">
+              <div className="flex flex-col gap-4 md:flex-row md:flex-wrap xl:flex-nowrap xl:justify-between">
                 {CONTACTS.map(({ label, value, Icon, href, external }) => (
-                  <Link key={label} href={href} target={external ? "_blank" : undefined} rel={external ? "noopener noreferrer" : undefined} className="group flex w-[218px] items-center gap-2 py-2">
+                  <Link key={label} href={href} target={external ? "_blank" : undefined} rel={external ? "noopener noreferrer" : undefined} className="group flex items-center gap-2 py-2 md:w-[218px] xl:w-auto">
                     <span className="flex size-10 shrink-0 items-center justify-center rounded-full border border-line text-brand transition-[background-color,border-color,color] duration-500 ease-out group-hover:border-dark group-hover:bg-dark group-hover:text-white">
                       <Icon />
                     </span>
