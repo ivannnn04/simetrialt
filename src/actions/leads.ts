@@ -10,11 +10,11 @@ import { after } from "next/server";
 import { enqueue, runSync, wantsPush } from "@/lib/scoro/sync";
 import { emailNewLead } from "@/lib/notifications";
 
-const contactSchema = (m: { firstName: string; email: string; message: string }) =>
+const contactSchema = (m: { firstName: string; email: string; message: string; phoneRequired: string }) =>
   z.object({
     name: z.string().min(1, m.firstName),
     email: z.string().email(m.email).optional().or(z.literal("")),
-    phone: z.string().optional(),
+    phone: z.string().min(1, m.phoneRequired),
     company: z.string().optional(),
     message: z.string().min(1, m.message),
   });

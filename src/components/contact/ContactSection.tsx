@@ -29,6 +29,7 @@ function BookingWidget({ onBook }: { onBook: (text: string) => void }) {
   const [year, setYear] = useState(today.getFullYear());
   const [day, setDay] = useState<number | null>(null);
   const [time, setTime] = useState<string | null>(null);
+  const [kind, setKind] = useState<"showroom" | "virtual">("showroom");
 
   const firstWeekday = new Date(year, month, 1).getDay();
   const daysInMonth = new Date(year, month + 1, 0).getDate();
@@ -42,6 +43,26 @@ function BookingWidget({ onBook }: { onBook: (text: string) => void }) {
       <div className="flex items-center gap-2 rounded-t-[8px] border-x border-t border-line px-6 py-4">
         <CalendarIcon />
         <p className="text-[16px] font-semibold leading-none tracking-[-0.04em] text-ink">{b.title}</p>
+      </div>
+      <div className="flex flex-col gap-2 border-x border-line px-6 pb-4">
+        <p className="text-[14px] font-semibold leading-none tracking-[-0.04em] text-ink">{b.typeLabel}</p>
+        <div className="flex gap-2" role="radiogroup" aria-label={b.typeLabel}>
+          {(["showroom", "virtual"] as const).map((k) => (
+            <button
+              key={k}
+              type="button"
+              role="radio"
+              aria-checked={kind === k}
+              onClick={() => setKind(k)}
+              className={cn(
+                "h-10 flex-1 rounded-[10px] border px-2 text-[14px] font-medium leading-none tracking-[-0.04em] transition-colors",
+                kind === k ? "border-ink bg-ink text-white" : "border-line text-ink hover:border-ink"
+              )}
+            >
+              {b[k]}
+            </button>
+          ))}
+        </div>
       </div>
       <div className="flex flex-col border border-line sm:flex-row">
         <div className="flex flex-col items-center gap-3 border-b border-line px-4 pb-3 pt-4 sm:w-[300px] sm:border-b-0 sm:border-r">
@@ -96,7 +117,7 @@ function BookingWidget({ onBook }: { onBook: (text: string) => void }) {
         <DotButton
           className="w-full"
           disabled={!summary}
-          onClick={() => summary && onBook(`${b.request}: ${summary}`)}
+          onClick={() => summary && onBook(`${b.request} (${b[kind]}): ${summary}`)}
         >
           {b.book}
         </DotButton>
@@ -118,7 +139,8 @@ function validate(form: HTMLFormElement, msg: Dictionary["contactPage"]["form"][
   const email = get("email");
   if (email && !EMAIL_RE.test(email)) errors.email = msg.email;
   const phone = get("phone");
-  if (phone && !/^[+\d][\d\s()-]{5,}$/.test(phone)) errors.phone = msg.phone;
+  if (!phone) errors.phone = msg.phoneRequired;
+  else if (!/^[+\d][\d\s()-]{5,}$/.test(phone)) errors.phone = msg.phone;
   if (!get("message")) errors.message = msg.message;
   return errors;
 }
@@ -131,7 +153,7 @@ export function ContactSection({ initialMessage = "", productSku = "" }: { initi
   const f = c.form;
 
   return (
-    <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-16 px-4 pb-10 md:pb-[120px] pt-20 md:px-10 lg:flex-row lg:gap-[180px]">
+    <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-16 px-4 pb-10 md:pb-[120px] pt-4 md:px-10 lg:flex-row lg:gap-[180px]">
       <form
         action={formAction}
         id="contact-form"
@@ -159,12 +181,9 @@ export function ContactSection({ initialMessage = "", productSku = "" }: { initi
             <div className="flex flex-col gap-10">
               <input type="text" name="website" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden="true" />
               {productSku && <input type="hidden" name="productSku" value={productSku} />}
-              <div className="flex flex-col gap-10 sm:flex-row sm:gap-4">
-                <Field name="firstName" label={f.firstName} required autoComplete="given-name" className="flex-1" error={errors.firstName} />
-                <Field name="lastName" label={f.lastName} autoComplete="family-name" className="flex-1" />
-              </div>
+              <Field name="firstName" label={f.firstName} required autoComplete="name" error={errors.firstName} />
               <Field name="email" type="email" label={f.email} autoComplete="email" error={errors.email} />
-              <Field name="phone" type="tel" label={f.phone} autoComplete="tel" error={errors.phone} />
+              <Field name="phone" type="tel" label={f.phone} required autoComplete="tel" error={errors.phone} />
               <Field
                 multiline
                 name="message"

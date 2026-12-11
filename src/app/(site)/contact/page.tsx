@@ -23,7 +23,6 @@ export default async function ContactPage({ searchParams }: { searchParams: Prom
     { label: c.email, value: site.email, Icon: MailIcon, href: `mailto:${site.email}` },
     { label: c.showroom, value: c.city, Icon: PinIcon, href: site.mapUrl, external: true },
   ];
-  const TICKER = c.ticker;
   return (
     <>
       <section className="flex w-full flex-col gap-16 bg-cream lg:gap-[100px]">
@@ -60,21 +59,7 @@ export default async function ContactPage({ searchParams }: { searchParams: Prom
         </div>
       </section>
 
-      <section className="flex w-full flex-col overflow-hidden pt-16 md:pt-[120px]">
-        <div className="flex whitespace-nowrap" aria-hidden>
-          <p className="ticker text-[64px] leading-[0.92] tracking-[-0.04em] text-[#393939] md:text-[143px]">
-            {[0, 1].map((n) => (
-              <span key={n}>
-                {TICKER.split("•").map((part, i, all) => (
-                  <span key={i}>
-                    {part}
-                    {i < all.length - 1 && <span className="text-brand">•</span>}
-                  </span>
-                ))}
-              </span>
-            ))}
-          </p>
-        </div>
+      <section className="flex w-full flex-col overflow-hidden pt-10 md:pt-16">
         <ContactSection initialMessage={product ? c.enquiry(product) : ""} productSku={sku ?? ""} />
       </section>
     </>
