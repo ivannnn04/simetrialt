@@ -190,6 +190,8 @@ export async function saveSettings(formData: FormData) {
     instagram: str(formData, "instagram"),
     facebook: str(formData, "facebook"),
     linkedin: str(formData, "linkedin"),
+    pinterest: str(formData, "pinterest"),
+    newsletter: str(formData, "newsletter"),
     privacyUrl: str(formData, "privacyUrl"),
     cookieUrl: str(formData, "cookieUrl"),
   };

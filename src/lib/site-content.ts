@@ -27,6 +27,8 @@ export type SiteContacts = {
   instagram: string;
   facebook: string;
   linkedin: string;
+  pinterest: string;
+  newsletter: string;
   privacyUrl: string;
   cookieUrl: string;
 };
@@ -42,6 +44,8 @@ export const DEFAULT_CONTACTS: SiteContacts = {
   instagram: "#",
   facebook: "#",
   linkedin: "#",
+  pinterest: "#",
+  newsletter: "#",
   privacyUrl: "#",
   cookieUrl: "#",
 };

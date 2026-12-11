@@ -43,6 +43,12 @@ export default async function SettingsAdmin({ searchParams }: { searchParams: Pr
             <Field label="LinkedIn">
               <Input name="linkedin" defaultValue={c.linkedin === "#" ? "" : c.linkedin} placeholder="https://linkedin.com/company/…" />
             </Field>
+            <Field label="Pinterest">
+              <Input name="pinterest" defaultValue={c.pinterest === "#" ? "" : c.pinterest} placeholder="https://pinterest.com/…" />
+            </Field>
+            <Field label="Newsletter (prenumeratos nuoroda)">
+              <Input name="newsletter" defaultValue={c.newsletter === "#" ? "" : c.newsletter} placeholder="https://…" />
+            </Field>
             <Field label="Privatumo politika (nuoroda)" hint="Galite sukurti puslapį skiltyje „Papildomi puslapiai“ ir įrašyti /jo-adresas">
               <Input name="privacyUrl" defaultValue={c.privacyUrl === "#" ? "" : c.privacyUrl} placeholder="/privatumo-politika" />
             </Field>

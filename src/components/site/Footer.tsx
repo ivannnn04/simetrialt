@@ -41,7 +41,8 @@ const columns = (t: Dictionary, c: SiteContacts): { heading: string; items: Item
     items: [
       { label: "Instagram", href: c.instagram || "#" },
       { label: "Facebook", href: c.facebook || "#" },
-      { label: "LinkedIn", href: c.linkedin || "#" },
+      { label: "Pinterest", href: c.pinterest || "#" },
+      { label: "Newsletter", href: c.newsletter || "#" },
     ],
   },
 ];
