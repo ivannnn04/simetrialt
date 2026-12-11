@@ -14,7 +14,6 @@ export async function subscribeNewsletter(_prev: { ok?: true; error?: string } |
   if (String(formData.get("website") ?? "")) return { ok: true };
   const parsed = z.string().trim().toLowerCase().email().max(200).safeParse(String(formData.get("email") ?? ""));
   if (!parsed.success) return { error: t.emailInvalid };
-  if (formData.get("consent") !== "on") return { error: t.consentRequired };
   try {
     const email = parsed.data;
     const exists = await db.lead.findFirst({ where: { source: "newsletter", email }, select: { id: true } });

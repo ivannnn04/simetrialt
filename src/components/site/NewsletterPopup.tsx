@@ -1,11 +1,12 @@
 "use client";
 
+import Image from "next/image";
 import { useActionState, useEffect, useRef, useState } from "react";
 import { subscribeNewsletter } from "@/actions/newsletter";
 import { DotButton } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
 import { CloseIcon } from "@/components/ui/Icons";
-import { useT } from "@/i18n/client";
+import { useContacts, useT } from "@/i18n/client";
 
 export const OPEN_NEWSLETTER_EVENT = "simetria:open-newsletter";
 const SEEN_KEY = "simetria-newsletter-seen";
@@ -23,6 +24,7 @@ const remember = () => {
 /** Newsletter pop-up: opened from the footer "Newsletter" link, and once, 30 s into a visit, unless it was seen in the last 30 days. */
 export function NewsletterPopup() {
   const t = useT().newsletter;
+  const contacts = useContacts();
   const [open, setOpen] = useState(false);
   const [state, action, pending] = useActionState(subscribeNewsletter, undefined);
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -67,36 +69,50 @@ export function NewsletterPopup() {
   }, [state]);
 
   if (!open) return null;
+  const privacy = contacts.privacyUrl && contacts.privacyUrl !== "#" ? contacts.privacyUrl : null;
   return (
     <div className="fixed inset-0 z-[90] flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label={t.title}>
       <button type="button" aria-label={t.close} onClick={close} className="absolute inset-0 cursor-default bg-black/40" tabIndex={-1} />
-      <div className="relative flex w-full max-w-[480px] flex-col gap-8 bg-cream p-6 md:p-10">
-        <button ref={closeRef} type="button" aria-label={t.close} onClick={close} className="absolute right-4 top-4 text-black transition-colors hover:text-accent">
+      {/* Figma "Newsletter pop-up" (4570:65493): photo 360px on the left, copy and form on the right */}
+      <div className="relative flex max-h-full w-full max-w-[880px] overflow-y-auto bg-cream shadow-[0_24px_64px_rgba(0,0,0,0.18)] md:min-h-[520px]">
+        <div className="relative hidden w-[360px] shrink-0 md:block">
+          <Image src="/images/newsletter.webp" alt="" fill sizes="360px" className="object-cover" />
+        </div>
+        <div className="flex min-w-0 flex-1 flex-col justify-center gap-10 p-6 pt-14 md:p-12">
+          <div className="flex flex-col gap-4">
+            <h2 className="text-[32px] font-medium leading-none tracking-[-0.04em] text-[#111] md:text-[46px]">{t.title}</h2>
+            <p className="text-[15px] leading-[1.4] tracking-[-0.04em] text-secondary">{t.text}</p>
+          </div>
+          {state?.ok ? (
+            <div className="flex flex-col gap-6">
+              <p role="status" className="text-[18px] leading-[1.3] tracking-[-0.04em] text-ink">{t.thanks}</p>
+              <DotButton type="button" className="w-full" onClick={() => setOpen(false)}>{t.close}</DotButton>
+            </div>
+          ) : (
+            <form action={action} className="flex flex-col gap-4">
+              <div className="flex flex-col gap-8">
+                <input type="text" name="website" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden="true" />
+                <Field name="email" type="email" label={t.email} required autoComplete="email" />
+                <DotButton type="submit" className="w-full" disabled={pending}>
+                  {pending ? t.sending : t.subscribe}
+                </DotButton>
+              </div>
+              {state?.error && <p role="alert" className="text-[14px] leading-none tracking-[-0.04em] text-[#fb3b30]">{state.error}</p>}
+              <p className="text-[12px] leading-[1.4] tracking-[-0.02em] text-secondary">
+                {t.consentBefore}
+                {privacy ? (
+                  <a href={privacy} className="underline transition-colors hover:text-ink">{t.consentLink}</a>
+                ) : (
+                  t.consentLink
+                )}
+                {t.consentAfter}
+              </p>
+            </form>
+          )}
+        </div>
+        <button ref={closeRef} type="button" aria-label={t.close} onClick={close} className="absolute right-5 top-5 text-black transition-colors hover:text-accent">
           <CloseIcon className="size-6" />
         </button>
-        <div className="flex flex-col gap-3 pr-8">
-          <h2 className="text-[32px] font-medium leading-[1.1] tracking-[-0.04em] text-ink md:text-[40px]">{t.title}</h2>
-          <p className="text-[15px] leading-[1.4] tracking-[-0.04em] text-body">{t.text}</p>
-        </div>
-        {state?.ok ? (
-          <div className="flex flex-col gap-6">
-            <p role="status" className="text-[16px] leading-[1.3] tracking-[-0.04em] text-ink">{t.thanks}</p>
-            <DotButton type="button" onClick={() => setOpen(false)}>{t.close}</DotButton>
-          </div>
-        ) : (
-          <form action={action} className="flex flex-col gap-6">
-            <input type="text" name="website" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden="true" />
-            <Field name="email" type="email" label={t.email} required autoComplete="email" />
-            <label className="flex items-start gap-2 text-[13px] leading-[1.3] tracking-[-0.04em] text-body">
-              <input type="checkbox" name="consent" className="mt-[2px] size-4 shrink-0 accent-[#282828]" />
-              <span>{t.consent}</span>
-            </label>
-            {state?.error && <p role="alert" className="text-[14px] leading-none tracking-[-0.04em] text-[#fb3b30]">{state.error}</p>}
-            <DotButton type="submit" className="w-full" disabled={pending}>
-              {pending ? t.sending : t.subscribe}
-            </DotButton>
-          </form>
-        )}
       </div>
     </div>
   );
