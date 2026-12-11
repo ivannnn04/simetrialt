@@ -2,12 +2,13 @@ import Link from "@/components/ui/Link";
 import { DotButton } from "@/components/ui/Button";
 import { MailIcon, PhoneIcon, PinIcon, WhatsAppIcon } from "@/components/ui/Icons";
 import { FooterLogo } from "@/components/site/FooterLogo";
+import { NewsletterLink } from "@/components/site/NewsletterPopup";
 import { cn } from "@/lib/cn";
 import { getT } from "@/i18n/server";
 import type { Dictionary } from "@/i18n/dictionaries";
 import { getContacts, type SiteContacts } from "@/lib/site-content";
 
-type Item = { label: string; href: string };
+type Item = { label: string; href: string; action?: "newsletter" };
 const columns = (t: Dictionary, c: SiteContacts): { heading: string; items: Item[] }[] => [
   {
     heading: t.footer.columns.products,
@@ -43,7 +44,7 @@ const columns = (t: Dictionary, c: SiteContacts): { heading: string; items: Item
       { label: "Instagram", href: c.instagram || "#" },
       { label: "Facebook", href: c.facebook || "#" },
       { label: "Pinterest", href: c.pinterest || "#" },
-      { label: "Newsletter", href: c.newsletter || "#" },
+      { label: "Newsletter", href: "#", action: "newsletter" },
     ],
   },
 ];
@@ -87,7 +88,12 @@ export async function SiteFooter() {
                   className={cn("flex flex-col border-l border-line pl-4 md:order-none", ["order-1", "order-3", "order-2", "order-4"][i])}
                 >
                   <p className="pb-4 text-[12px] leading-none tracking-[-0.04em] text-body">{col.heading}</p>
-                  {col.items.map((item) => (
+                  {col.items.map((item) =>
+                    item.action === "newsletter" ? (
+                      <NewsletterLink key={item.label} label={item.label} className="block py-2 text-left text-[14px] leading-[1.15] tracking-[-0.04em] text-dark">
+                        <span className="ul-text">{item.label}</span>
+                      </NewsletterLink>
+                    ) : (
                     <Link
                       key={item.label}
                       href={item.href}
@@ -95,7 +101,8 @@ export async function SiteFooter() {
                     >
                       <span className="ul-text">{item.label}</span>
                     </Link>
-                  ))}
+                    )
+                  )}
                 </div>
               ))}
             </div>
