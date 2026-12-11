@@ -35,6 +35,7 @@ const columns = (t: Dictionary, c: SiteContacts): { heading: string; items: Item
       { label: t.footer.company.brands, href: "/brands" },
       { label: t.footer.company.about, href: "/about" },
       { label: t.footer.company.wholesale, href: "/wholesale" },
+      { label: t.footer.company.faq, href: "/faq" },
       { label: t.footer.company.contacts, href: "/contact" },
     ],
   },
