@@ -44,24 +44,43 @@ function BookingWidget({ onBook }: { onBook: (text: string) => void }) {
         <CalendarIcon />
         <p className="text-[16px] font-semibold leading-none tracking-[-0.04em] text-ink">{b.title}</p>
       </div>
-      <div className="flex flex-col gap-2 border-x border-line px-6 pb-4">
-        <p className="text-[14px] font-semibold leading-none tracking-[-0.04em] text-ink">{b.typeLabel}</p>
+      {/* Figma "Meeting type" (4575:67235): two option cards with an icon, a title and a note */}
+      <div className="flex flex-col gap-3 border-x border-t border-line px-6 py-4">
+        <p className="text-[12px] leading-none tracking-[-0.02em] text-secondary">{b.typeLabel}</p>
         <div className="flex gap-2" role="radiogroup" aria-label={b.typeLabel}>
-          {(["showroom", "virtual"] as const).map((k) => (
-            <button
-              key={k}
-              type="button"
-              role="radio"
-              aria-checked={kind === k}
-              onClick={() => setKind(k)}
-              className={cn(
-                "h-10 flex-1 rounded-[10px] border px-2 text-[14px] font-medium leading-none tracking-[-0.04em] transition-colors",
-                kind === k ? "border-ink bg-ink text-white" : "border-line text-ink hover:border-ink"
-              )}
-            >
-              {b[k]}
-            </button>
-          ))}
+          {(["showroom", "virtual"] as const).map((k) => {
+            const on = kind === k;
+            return (
+              <button
+                key={k}
+                type="button"
+                role="radio"
+                aria-checked={on}
+                onClick={() => setKind(k)}
+                className={cn(
+                  "flex min-w-0 flex-1 items-center gap-3 rounded-[10px] border px-[14px] py-3 text-left transition-colors duration-300",
+                  on ? "border-[#282828] bg-[#282828] text-white" : "border-[#ddd] text-[#282828] hover:border-[#282828]"
+                )}
+              >
+                <span
+                  aria-hidden
+                  className="size-5 shrink-0 bg-current"
+                  style={{
+                    maskImage: `url(/images/icons/meeting-${k}.svg)`,
+                    WebkitMaskImage: `url(/images/icons/meeting-${k}.svg)`,
+                    maskRepeat: "no-repeat",
+                    WebkitMaskRepeat: "no-repeat",
+                    maskSize: "contain",
+                    WebkitMaskSize: "contain",
+                  }}
+                />
+                <span className="flex min-w-0 flex-col gap-[2px]">
+                  <span className="truncate text-[14px] font-medium leading-[1.3] tracking-[-0.04em]">{b[k]}</span>
+                  <span className={cn("truncate text-[12px] leading-none tracking-[-0.04em]", on ? "text-white/70" : "text-secondary")}>{b[`${k}Note` as "showroomNote" | "virtualNote"]}</span>
+                </span>
+              </button>
+            );
+          })}
         </div>
       </div>
       <div className="flex flex-col border border-line sm:flex-row">
