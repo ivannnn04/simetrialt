@@ -119,7 +119,7 @@ export async function SiteFooter() {
         </div>
 
         <div className="w-full px-4 md:px-10">
-          <FooterLogo className="block h-auto w-full text-warm" />
+          <FooterLogo />
         </div>
       </div>
 
