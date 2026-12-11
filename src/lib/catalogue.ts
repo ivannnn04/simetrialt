@@ -132,6 +132,7 @@ export async function loadCatalogue(sp: Search, opts: { saleOnly?: boolean; perP
         fromPrice: g.minEff !== g.maxEff,
         price: shopPrice(g.cheapPrice, first.currency),
         salePrice: onSale ? formatPrice(g.cheapSale!, first.currency) : null,
+        discount: onSale && g.cheapPrice > 0 ? Math.round((1 - g.cheapSale! / g.cheapPrice) * 100) : null,
       }];
     });
   } else {

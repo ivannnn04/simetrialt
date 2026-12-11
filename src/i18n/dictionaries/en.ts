@@ -355,6 +355,8 @@ export const en = {
     off: (n: number) => `${n}% off`,
     options: (n: number) => `${n} options`,
     inStock: "In stock",
+    inShowroom: "In showroom",
+    madeToOrder: "Made to order",
     prevPage: "Previous page",
     nextPage: "Next page",
     pagination: "Pagination",

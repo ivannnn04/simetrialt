@@ -21,6 +21,7 @@ export function toCard(p: ProductWithRelations): ProductCardData {
     image: p.images[0]?.url ?? null,
     hoverImage: p.images[1]?.url ?? null,
     inStock: p.inStock,
+    inShowroom: p.inShowroom,
   };
 }
 
@@ -50,6 +51,9 @@ export function groupCards(products: ProductWithRelations[]): ProductCardData[] 
       fromPrice: !samePrice,
       price: shopPrice(cheapest.priceCents, cheapest.currency),
       salePrice: cheapest.salePriceCents != null && cheapest.salePriceCents < cheapest.priceCents ? formatPrice(cheapest.salePriceCents, cheapest.currency) : null,
+      // the badge belongs to the price shown (the cheapest option), and a showroom piece among the options counts for the card
+      discount: cheapest.salePriceCents != null && cheapest.salePriceCents < cheapest.priceCents && cheapest.priceCents > 0 ? Math.round((1 - cheapest.salePriceCents / cheapest.priceCents) * 100) : null,
+      inShowroom: members.some((m) => m.inShowroom),
     };
   });
 }

@@ -619,6 +619,8 @@ export const lt: Dictionary = {
     off: (n: number) => `-${n}%`,
     options: (n: number) => `${n} variantai`,
     inStock: "Sandėlyje",
+    inShowroom: "Salone",
+    madeToOrder: "Gaminama pagal užsakymą",
     prevPage: "Ankstesnis puslapis",
     nextPage: "Kitas puslapis",
     pagination: "Puslapiai",
