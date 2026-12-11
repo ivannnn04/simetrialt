@@ -89,14 +89,15 @@ export type PdfItem = {
 
 export type PdfGroup = { name: string; note: string; items: PdfItem[] };
 
-export type Cutout = { data: string; w: number; h: number; color: [number, number, number] | null };
+export type Tile = { data: string; w: number; h: number; color: [number, number, number] | null };
 
 /**
- * A product photo on a plain background turned into a transparent PNG: the background is found from the border of the
- * picture and removed by flood-fill (so white parts inside the product stay), the result is cropped to the product.
- * `color` is the product's average colour, for the palette. Null when the photo cannot be read or no product is found.
+ * A product photo prepared for a white page: a light studio background (white or soft grey) is levelled to pure white so
+ * the photo melts into the page, and the empty margin around the product is trimmed so the product fills its place.
+ * `color` is the product's average colour, for the palette. Nothing is cut out of the picture itself, so white and glass
+ * products keep their shape. Null when the photo cannot be read.
  */
-export async function loadCutout(url: string | null | undefined, maxPx = 520): Promise<Cutout | null> {
+export async function loadProductTile(url: string | null | undefined, maxPx = 700): Promise<Tile | null> {
   if (!url) return null;
   try {
     const img = await new Promise<HTMLImageElement>((resolve, reject) => {
@@ -119,66 +120,50 @@ export async function loadCutout(url: string | null | undefined, maxPx = 520): P
     ctx.drawImage(img, 0, 0, w, h);
     const im = ctx.getImageData(0, 0, w, h);
     const d = im.data;
-    const at = (x: number, y: number) => (y * w + x) * 4;
-    // background colour = median of the border pixels
+    // background = median colour of the border; a light one is levelled to white
     const rs: number[] = [], gs: number[] = [], bs: number[] = [];
     const take = (x: number, y: number) => {
-      const i = at(x, y);
+      const i = (y * w + x) * 4;
       rs.push(d[i]); gs.push(d[i + 1]); bs.push(d[i + 2]);
     };
     for (let x = 0; x < w; x++) { take(x, 0); take(x, h - 1); }
     for (let y = 0; y < h; y++) { take(0, y); take(w - 1, y); }
     const med = (a: number[]) => a.sort((p, q) => p - q)[a.length >> 1];
     const bg: [number, number, number] = [med(rs), med(gs), med(bs)];
-    const dist = (i: number, r: number, g: number, b: number) => Math.max(Math.abs(d[i] - r), Math.abs(d[i + 1] - g), Math.abs(d[i + 2] - b));
-    const removed = new Uint8Array(w * h);
-    const stack: number[] = [];
-    const push = (x: number, y: number, from: number) => {
-      const p = y * w + x;
-      if (removed[p]) return;
-      const i = p * 4;
-      // follows a flat or softly graded background: close to the neighbour it came from, and not far from the border colour
-      if (dist(i, d[from], d[from + 1], d[from + 2]) <= 9 && dist(i, bg[0], bg[1], bg[2]) <= 70) {
-        removed[p] = 1;
-        stack.push(p);
-      }
-    };
-    for (let x = 0; x < w; x++) { for (const y of [0, h - 1]) { const i = at(x, y); if (dist(i, bg[0], bg[1], bg[2]) <= 70 && !removed[y * w + x]) { removed[y * w + x] = 1; stack.push(y * w + x); } } }
-    for (let y = 0; y < h; y++) { for (const x of [0, w - 1]) { const i = at(x, y); if (dist(i, bg[0], bg[1], bg[2]) <= 70 && !removed[y * w + x]) { removed[y * w + x] = 1; stack.push(y * w + x); } } }
-    while (stack.length) {
-      const p = stack.pop() as number;
-      const x = p % w, y = (p - x) / w, from = p * 4;
-      if (x > 0) push(x - 1, y, from);
-      if (x < w - 1) push(x + 1, y, from);
-      if (y > 0) push(x, y - 1, from);
-      if (y < h - 1) push(x, y + 1, from);
-    }
-    // alpha: removed = transparent; the first ring of the product next to the background is feathered by its closeness to it
-    let minX = w, minY = h, maxX = -1, maxY = -1, count = 0, sr = 0, sg = 0, sb = 0;
+    if (Math.min(bg[0], bg[1], bg[2]) < 195) return null; // a room scene or a dark backdrop: not a product on a plain background
+    const k = [255 / Math.max(1, bg[0]), 255 / Math.max(1, bg[1]), 255 / Math.max(1, bg[2])];
+    let minX = w, minY = h, maxX = -1, maxY = -1, n = 0, sr = 0, sg = 0, sb = 0;
     for (let y = 0; y < h; y++) {
       for (let x = 0; x < w; x++) {
-        const p = y * w + x, i = p * 4;
-        if (removed[p]) { d[i + 3] = 0; continue; }
-        const edge = (x > 0 && removed[p - 1]) || (x < w - 1 && removed[p + 1]) || (y > 0 && removed[p - w]) || (y < h - 1 && removed[p + w]);
-        if (edge) d[i + 3] = Math.round(Math.min(1, Math.max(0.35, (dist(i, bg[0], bg[1], bg[2]) - 6) / 36)) * 255);
-        if (d[i + 3] > 10) {
+        const i = (y * w + x) * 4;
+        d[i] = Math.min(255, d[i] * k[0]);
+        d[i + 1] = Math.min(255, d[i + 1] * k[1]);
+        d[i + 2] = Math.min(255, d[i + 2] * k[2]);
+        // the product: pixels clearly different from white (soft shadows below the threshold are left out of the box)
+        if (Math.min(d[i], d[i + 1], d[i + 2]) < 225) {
           if (x < minX) minX = x;
           if (x > maxX) maxX = x;
           if (y < minY) minY = y;
           if (y > maxY) maxY = y;
-          count += 1;
+          n += 1;
           sr += d[i]; sg += d[i + 1]; sb += d[i + 2];
         }
       }
     }
-    if (count < w * h * 0.01 || maxX <= minX || maxY <= minY) return null;
+    if (n < w * h * 0.004 || maxX <= minX || maxY <= minY) return null;
     ctx.putImageData(im, 0, 0);
-    const cw = maxX - minX + 1, ch = maxY - minY + 1;
+    const padX = Math.round((maxX - minX) * 0.05) + 4, padY = Math.round((maxY - minY) * 0.05) + 4;
+    const x0 = Math.max(0, minX - padX), y0 = Math.max(0, minY - padY);
+    const x1 = Math.min(w, maxX + padX + 1), y1 = Math.min(h, maxY + padY + 1);
     const out = document.createElement("canvas");
-    out.width = cw;
-    out.height = ch;
-    out.getContext("2d")?.drawImage(canvas, minX, minY, cw, ch, 0, 0, cw, ch);
-    return { data: out.toDataURL("image/png"), w: cw, h: ch, color: [Math.round(sr / count), Math.round(sg / count), Math.round(sb / count)] };
+    out.width = x1 - x0;
+    out.height = y1 - y0;
+    const octx = out.getContext("2d");
+    if (!octx) return null;
+    octx.fillStyle = "#ffffff";
+    octx.fillRect(0, 0, out.width, out.height);
+    octx.drawImage(canvas, x0, y0, out.width, out.height, 0, 0, out.width, out.height);
+    return { data: out.toDataURL("image/jpeg", 0.86), w: out.width, h: out.height, color: [Math.round(sr / n), Math.round(sg / n), Math.round(sb / n)] };
   } catch {
     return null;
   }
