@@ -568,6 +568,7 @@ export const en = {
       pdfEstimate: "PDF: quotation",
       pdfSheets: "PDF: product sheets",
       pdfDeck: "PDF: presentation",
+      pdfMood: "PDF: moodboard",
       preparing: "Preparing PDF…",
     },
     pdfDoc: {
@@ -603,6 +604,7 @@ export const en = {
         selection: "Selection",
         shoppingList: "Shopping list",
         inspiration: "Inspiration",
+        moodTitle: "Moodboard",
         noPhoto: "Photo not available",
         columns: ["#", "", "Product", "Dimensions", "Qty", "Unit price", "Amount"],
       },

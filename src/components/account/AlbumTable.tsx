@@ -16,6 +16,7 @@ import {
 import { AutoNote } from "@/components/account/AutoNote";
 import { sendCollectionEnquiry } from "@/actions/collection-enquiry";
 import { getAlbumPdfProducts } from "@/actions/album-pdf-data";
+import { getMoodboardBrief } from "@/actions/moodboard-brief";
 import {
   ProductCard,
   type ProductCardData,
@@ -222,8 +223,8 @@ export function AlbumTable({
   };
 
   // three PDFs from the album: the quotation, one sheet per product, and the project presentation
-  const [exporting, setExporting] = useState<"estimate" | "sheets" | "deck" | null>(null);
-  const exportPdf = async (kind: "estimate" | "sheets" | "deck") => {
+  const [exporting, setExporting] = useState<"estimate" | "sheets" | "deck" | "mood" | null>(null);
+  const exportPdf = async (kind: "estimate" | "sheets" | "deck" | "mood") => {
     setExporting(kind);
     try {
       if (kind === "estimate") {
@@ -261,6 +262,17 @@ export function AlbumTable({
       if (kind === "sheets") {
         const { buildSheetsPdf } = await import("@/lib/album-pdf-sheets");
         const { doc, file } = await buildSheetsPdf(input);
+        doc.save(file);
+      } else if (kind === "mood") {
+        // up to eight different products; the AI stylist (signed-in customers, when a key is set) words the board
+        const seen = new Set<string>();
+        const picked = richGroups
+          .flatMap((g) => g.items)
+          .filter((i) => i.cutoutUrl && !seen.has(i.name) && seen.add(i.name))
+          .slice(0, 8);
+        const brief = await getMoodboardBrief(picked.map((i) => ({ name: i.name, brand: i.brand, category: i.category })), base.collectionName).catch(() => null);
+        const { buildMoodPdf } = await import("@/lib/album-pdf-mood");
+        const { doc, file } = await buildMoodPdf({ ...input, groups: [{ name: "", note: "", items: picked }] }, brief, picked.map((_, i) => i));
         doc.save(file);
       } else {
         const { buildDeckPdf } = await import("@/lib/album-pdf-deck");
@@ -617,7 +629,7 @@ export function AlbumTable({
                   </Link>
                 </p>
               )}
-              {(["estimate", "sheets", "deck"] as const).map((kind) => (
+              {(["estimate", "sheets", "deck", "mood"] as const).map((kind) => (
                 <button
                   key={kind}
                   type="button"
@@ -625,7 +637,7 @@ export function AlbumTable({
                   disabled={exporting !== null || rows.length === 0}
                   className="flex h-[39px] items-center justify-center border border-dark px-8 text-[13px] font-medium text-black transition-colors duration-300 hover:bg-dark hover:text-white disabled:opacity-50"
                 >
-                  {exporting === kind ? a.summary.preparing : a.summary[kind === "estimate" ? "pdfEstimate" : kind === "sheets" ? "pdfSheets" : "pdfDeck"]}
+                  {exporting === kind ? a.summary.preparing : a.summary[kind === "estimate" ? "pdfEstimate" : kind === "sheets" ? "pdfSheets" : kind === "deck" ? "pdfDeck" : "pdfMood"]}
                 </button>
               ))}
             </div>
