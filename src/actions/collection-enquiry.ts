@@ -7,9 +7,15 @@ import { currentCustomer } from "@/lib/customer-auth";
 import { emailNewLead } from "@/lib/notifications";
 import { enqueue, runSync, wantsPush } from "@/lib/scoro/sync";
 import { formatPrice } from "@/lib/slug";
+import { savePdf } from "@/lib/uploads";
 
 const Input = z.object({
   collectionName: z.string().max(200),
+  /** contact details are required: the team calls back and replies by e-mail */
+  email: z.string().trim().email().max(200),
+  phone: z.string().trim().regex(/^[+\d][\d\s()-]{5,}$/).max(40),
+  /** the quotation PDF built in the browser (base64, no data-URL prefix) */
+  pdfBase64: z.string().max(12_000_000).optional(),
   /** general notes about the project */
   note: z.string().max(5000).optional(),
   /** the album's sections in order (rooms, floors…) */
@@ -45,12 +51,16 @@ const heading = (name: string) => `=== ${name.replace(/\s+/g, " ").replace(/=+/g
  * CRM inquiry (prices taken from the catalogue, not from the browser). The team sees it in the admin
  * notifications and gets it by e-mail.
  */
-export async function sendCollectionEnquiry(input: z.infer<typeof Input>): Promise<{ ok?: true; error?: "login" | "empty" | "failed" }> {
+export async function sendCollectionEnquiry(input: z.infer<typeof Input>): Promise<{ ok?: true; error?: "login" | "empty" | "contact" | "failed" }> {
   const customer = await currentCustomer();
   if (!customer) return { error: "login" };
   const parsed = Input.safeParse(input);
-  if (!parsed.success) return { error: "empty" };
-  const { collectionName, items, note = "", sections = [] } = parsed.data;
+  if (!parsed.success) {
+    const contact = parsed.error.issues.some((i) => i.path[0] === "email" || i.path[0] === "phone");
+    return { error: contact ? "contact" : "empty" };
+  }
+  const { collectionName, items, note = "", sections = [], email, phone, pdfBase64 } = parsed.data;
+  const base = (process.env.SITE_URL || (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "")).replace(/\/$/, "");
   try {
     const products = await db.product.findMany({ where: { id: { in: items.map((i) => i.productId) } } });
     const byId = new Map(products.map((p) => [p.id, p]));
@@ -69,6 +79,8 @@ export async function sendCollectionEnquiry(input: z.infer<typeof Input>): Promi
           `${n}. ${p.name}${p.brand ? ` (${p.brand})` : ""}`,
           `   Kodas: ${p.sku || "—"} · Kiekis: ${i.quantity} · Kaina: ${unit ? formatPrice(unit, p.currency) : "—"}`,
           i.note.trim() ? `   Pastaba: ${i.note.trim().replace(/\s*\n\s*/g, " ")}` : "",
+          // after the note on purpose: parseLeadLines reads Kodas and then an optional Pastaba
+          `   Nuoroda: ${base}/catalogue/${p.slug}`,
         ]
           .filter(Boolean)
           .join("\n");
@@ -87,9 +99,19 @@ export async function sendCollectionEnquiry(input: z.infer<typeof Input>): Promi
     } else {
       text.push(...productLines(lines));
     }
+    let pdfUrl = "";
+    if (pdfBase64) {
+      try {
+        const bytes = Buffer.from(pdfBase64, "base64");
+        if (bytes.length > 100 && bytes.subarray(0, 4).toString() === "%PDF") pdfUrl = await savePdf(bytes, collectionName || "enquiry");
+      } catch (e) {
+        console.error("enquiry pdf save failed", e);
+      }
+    }
     const units = lines.reduce((s, i) => s + i.quantity, 0);
     const message = [
       `Kolekcija „${collectionName || "Be pavadinimo"}“ – ${lines.length} produkt., ${units} vnt.`,
+      ...(pdfUrl ? [`Užklausos PDF: ${pdfUrl.startsWith("http") ? pdfUrl : `${base}${pdfUrl}`}`] : []),
       "",
       ...(note.trim() ? ["Bendros pastabos:", ...quote(note), ""] : []),
       ...text,
@@ -99,7 +121,8 @@ export async function sendCollectionEnquiry(input: z.infer<typeof Input>): Promi
     const lead = await db.lead.create({
       data: {
         name: customer.name,
-        email: customer.email,
+        email,
+        phone,
         company: customer.company,
         message,
         source: "website",

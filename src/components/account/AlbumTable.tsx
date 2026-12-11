@@ -155,18 +155,65 @@ export function AlbumTable({
     else removeFromAlbum(collectionId, productId);
   };
 
+  /** The quotation PDF content (also used for the enquiry, with the contact details and product links). */
+  const pdfInput = (contact?: { email: string; phone: string }) => ({
+    collectionName,
+    reference: `SIM-${new Date().toISOString().slice(2, 10).replace(/-/g, "")}-${collectionId
+      .replace(/[^a-z0-9]/gi, "")
+      .slice(-4)
+      .toUpperCase()}`,
+    customer: contact && customer ? { name: customer.name, email: contact.email, phone: contact.phone } : customer,
+    labels: { ...a.pdfDoc, letterhead: [a.pdfDoc.letterhead[0], a.pdfDoc.letterhead[1], `${site.email}  ·  ${site.phone}`] as [string, string, string] },
+    note,
+    groups: groups.map((g) => ({
+      name: g.section ? g.section.name : sections.length ? a.pdfDoc.unsorted : "",
+      note: g.section?.note ?? "",
+      rows: g.rows.map((r) => ({
+        name: r.name,
+        category: term(t, r.category),
+        brand: r.brand,
+        quantity: r.quantity,
+        unitCents: r.priceCents,
+        note: r.note,
+        url: `${window.location.origin}${r.href}`,
+      })),
+    })),
+  });
+
   const [enquiry, setEnquiry] = useState<"idle" | "sending" | "sent" | "failed" | "login">("idle");
+  const [contactEmail, setContactEmail] = useState(customer?.email ?? "");
+  const [contactPhone, setContactPhone] = useState("");
+  const [contactErrors, setContactErrors] = useState<{ email?: string; phone?: string }>({});
   const sendEnquiry = async () => {
+    const email = contactEmail.trim();
+    const phone = contactPhone.trim();
+    const errs: { email?: string; phone?: string } = {};
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errs.email = a.summary.emailInvalid;
+    if (!phone) errs.phone = a.summary.phoneRequired;
+    else if (!/^[+\d][\d\s()-]{5,}$/.test(phone)) errs.phone = a.summary.phoneInvalid;
+    setContactErrors(errs);
+    if (errs.email || errs.phone) return;
     setEnquiry("sending");
     try {
+      // the request is formed as a PDF (with product links and the contact details) and sent along
+      const { albumPdfBase64 } = await import("@/lib/album-pdf");
+      const pdfBase64 = await albumPdfBase64(pdfInput({ email, phone })).catch(() => undefined);
       const res = await sendCollectionEnquiry({
         collectionName,
+        email,
+        phone,
+        pdfBase64,
         note,
         sections: sections.map((s) => ({ id: s.id, name: s.name, note: s.note })),
         items: groups.flatMap((g) =>
           g.rows.map((r) => ({ productId: r.productId, quantity: Math.max(1, r.quantity), note: r.note ?? "", sectionId: g.section?.id ?? null })),
         ),
       });
+      if (res.error === "contact") {
+        setContactErrors({ email: a.summary.emailInvalid, phone: a.summary.phoneInvalid });
+        setEnquiry("idle");
+        return;
+      }
       setEnquiry(res.ok ? "sent" : res.error === "login" ? "login" : "failed");
     } catch {
       setEnquiry("failed");
@@ -178,28 +225,7 @@ export function AlbumTable({
     setExporting(true);
     try {
       const { downloadAlbumPdf } = await import("@/lib/album-pdf");
-      await downloadAlbumPdf({
-        collectionName,
-        reference: `SIM-${new Date().toISOString().slice(2, 10).replace(/-/g, "")}-${collectionId
-          .replace(/[^a-z0-9]/gi, "")
-          .slice(-4)
-          .toUpperCase()}`,
-        customer,
-        labels: { ...a.pdfDoc, letterhead: [a.pdfDoc.letterhead[0], a.pdfDoc.letterhead[1], `${site.email}  ·  ${site.phone}`] },
-        note,
-        groups: groups.map((g) => ({
-          name: g.section ? g.section.name : sections.length ? a.pdfDoc.unsorted : "",
-          note: g.section?.note ?? "",
-          rows: g.rows.map((r) => ({
-            name: r.name,
-            category: term(t, r.category),
-            brand: r.brand,
-            quantity: r.quantity,
-            unitCents: r.priceCents,
-            note: r.note,
-          })),
-        })),
-      });
+      await downloadAlbumPdf(pdfInput());
     } finally {
       setExporting(false);
     }
@@ -508,6 +534,29 @@ export function AlbumTable({
                   {a.summary.sent}
                 </p>
               ) : (
+                <>
+                  <div className="flex flex-col gap-3">
+                    {([
+                      ["email", a.summary.contactEmail, contactEmail, setContactEmail, "email"],
+                      ["phone", a.summary.contactPhone, contactPhone, setContactPhone, "tel"],
+                    ] as const).map(([key, label, value, set, type]) => (
+                      <label key={key} className="flex flex-col gap-1 text-[12px] leading-none tracking-[-0.04em] text-secondary">
+                        {label} *
+                        <input
+                          type={type}
+                          value={value}
+                          required
+                          autoComplete={type === "tel" ? "tel" : "email"}
+                          onChange={(e) => {
+                            set(e.target.value);
+                            setContactErrors((c) => ({ ...c, [key]: undefined }));
+                          }}
+                          className={cn("h-10 border bg-white px-3 text-[15px] tracking-[-0.02em] text-black outline-none focus:border-dark", contactErrors[key] ? "border-brand" : "border-line")}
+                        />
+                        {contactErrors[key] && <span role="alert" className="text-[12px] text-brand">{contactErrors[key]}</span>}
+                      </label>
+                    ))}
+                  </div>
                 <button
                   type="button"
                   onClick={sendEnquiry}
@@ -516,6 +565,7 @@ export function AlbumTable({
                 >
                   {enquiry === "sending" ? a.summary.sending : a.summary.enquiry}
                 </button>
+                </>
               )}
               {enquiry === "failed" && <p role="alert" className="text-[14px] leading-[1.3] text-brand">{a.summary.failed}</p>}
               {enquiry === "login" && (

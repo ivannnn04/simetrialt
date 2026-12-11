@@ -38,3 +38,16 @@ export async function saveImage(file: File): Promise<string> {
   await writeFile(path.join(UPLOAD_DIR, name), buffer);
   return `/uploads/${name}`;
 }
+
+/** Saves a quotation PDF (Vercel Blob on Vercel, public/uploads locally) and returns its URL. */
+export async function savePdf(bytes: Buffer, baseName: string): Promise<string> {
+  const safe = baseName.replace(/[^a-z0-9-]+/gi, "-").replace(/^-|-$/g, "").slice(0, 60) || "enquiry";
+  const name = `${Date.now()}-${randomBytes(6).toString("hex")}-${safe}.pdf`;
+  if (process.env.BLOB_READ_WRITE_TOKEN) {
+    const blob = await put(`enquiries/${name}`, bytes, { access: "public", contentType: "application/pdf" });
+    return blob.url;
+  }
+  await mkdir(UPLOAD_DIR, { recursive: true });
+  await writeFile(path.join(UPLOAD_DIR, name), bytes);
+  return `/uploads/${name}`;
+}

@@ -12,6 +12,8 @@ export type AlbumPdfRow = {
   quantity: number;
   unitCents: number;
   note: string;
+  /** absolute link to the product page, printed under the name (clickable) */
+  url?: string;
 };
 
 /** Products of one album section; an empty name = no heading (album without sections). */
@@ -20,7 +22,7 @@ export type AlbumPdfGroup = { name: string; note: string; rows: AlbumPdfRow[] };
 export type AlbumPdfInput = {
   collectionName: string;
   reference: string;
-  customer?: { name: string; email: string } | null;
+  customer?: { name: string; email: string; phone?: string } | null;
   /** all products without sections (used when `groups` is not given) */
   rows?: AlbumPdfRow[];
   /** products by section, in order, each under its name and note */
@@ -91,7 +93,8 @@ async function logoPng(color: string): Promise<string> {
  * Builds the album as an invoice-style A4 "indicative quotation" and triggers the download:
  * letterhead, client / document details, a line-item table and a totals block.
  */
-export async function downloadAlbumPdf(input: AlbumPdfInput) {
+/** Builds the quotation PDF; `file` is the suggested file name. */
+export async function buildAlbumPdf(input: AlbumPdfInput): Promise<{ doc: jsPDF; file: string }> {
   const L = input.labels;
   const doc = new jsPDF({ unit: "mm", format: "a4" });
   const font = await registerFont(doc);
@@ -153,9 +156,10 @@ export async function downloadAlbumPdf(input: AlbumPdfInput) {
   doc.setFontSize(9);
   doc.setTextColor(BODY);
   if (input.customer?.email) doc.text(input.customer.email, M, 91);
+  if (input.customer?.phone) doc.text(input.customer.phone, M, 96);
 
   // General notes about the project (a one-cell table so a long text continues on the next page)
-  let startY = 100;
+  let startY = input.customer?.phone ? 105 : 100;
   const note = input.note?.trim();
   if (note) {
     autoTable(doc, {
@@ -178,6 +182,7 @@ export async function downloadAlbumPdf(input: AlbumPdfInput) {
   type Cell = string | { content: string; colSpan?: number; styles?: Record<string, unknown> };
   const body: Cell[][] = [];
   const kinds: ("row" | "noted" | "section" | "note")[] = [];
+  const urls: Record<number, string | undefined> = {};
   let n = 0;
   for (const g of groups) {
     if (g.name) {
@@ -194,8 +199,10 @@ export async function downloadAlbumPdf(input: AlbumPdfInput) {
     }
     for (const r of g.rows) {
       n += 1;
-      body.push([String(n), r.note ? `${r.name}\n${r.note}` : r.name, r.category, r.brand, String(r.quantity), eur(r.unitCents), eur(r.unitCents * r.quantity)]);
-      kinds.push(r.note ? "noted" : "row");
+      const label = [r.name, r.url ? L.productLink : "", r.note].filter(Boolean).join("\n");
+      urls[body.length] = r.url;
+      body.push([String(n), label, r.category, r.brand, String(r.quantity), eur(r.unitCents), eur(r.unitCents * r.quantity)]);
+      kinds.push(r.note || r.url ? "noted" : "row");
     }
   }
   autoTable(doc, {
@@ -217,6 +224,17 @@ export async function downloadAlbumPdf(input: AlbumPdfInput) {
       // a section heading and its note read as one block
       if (kind === "section" && kinds[data.row.index + 1] === "note") data.cell.styles.lineWidth = 0;
       if (kind === "section" || kind === "note") data.cell.styles.textColor = kind === "note" ? BODY : INK;
+    },
+    // the printed product address becomes a clickable link (it is the line under the name)
+    didDrawCell: (data) => {
+      if (data.section !== "body" || data.column.index !== 1) return;
+      const url = urls[data.row.index];
+      if (!url) return;
+      const lineH = 9 * 0.3528 * 1.15;
+      const idx = data.cell.text.findIndex((l) => l.trim() === L.productLink);
+      if (idx < 0) return;
+      const padT = typeof data.cell.padding === "function" ? data.cell.padding("top") : 3;
+      doc.link(data.cell.x, data.cell.y + padT + idx * lineH, data.cell.width, lineH, { url });
     },
   });
 
@@ -262,6 +280,16 @@ export async function downloadAlbumPdf(input: AlbumPdfInput) {
 
   // strip diacritics so "Viešbučio" becomes "viesbucio" rather than losing letters
   const slug = input.collectionName.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-  const file = `simetria-${slug || "collection"}.pdf`;
+  return { doc, file: `simetria-${slug || "collection"}.pdf` };
+}
+
+export async function downloadAlbumPdf(input: AlbumPdfInput) {
+  const { doc, file } = await buildAlbumPdf(input);
   doc.save(file);
+}
+
+/** The PDF as base64 (no data-URL prefix), for sending with the enquiry. */
+export async function albumPdfBase64(input: AlbumPdfInput): Promise<string> {
+  const { doc } = await buildAlbumPdf(input);
+  return doc.output("datauristring").split(",")[1] ?? "";
 }
