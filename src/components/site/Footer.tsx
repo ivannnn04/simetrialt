@@ -1,6 +1,6 @@
 import Link from "@/components/ui/Link";
 import { DotButton } from "@/components/ui/Button";
-import { MailIcon, PhoneIcon, PinIcon } from "@/components/ui/Icons";
+import { MailIcon, PhoneIcon, PinIcon, WhatsAppIcon } from "@/components/ui/Icons";
 import { FooterLogo } from "@/components/site/FooterLogo";
 import { cn } from "@/lib/cn";
 import { getT } from "@/i18n/server";
@@ -46,8 +46,11 @@ const columns = (t: Dictionary, c: SiteContacts): { heading: string; items: Item
   },
 ];
 
+const WHATSAPP = { value: "+370 690 29606", href: "https://wa.me/37069029606" };
+
 const contacts = (t: Dictionary, c: SiteContacts) => [
   { label: t.footer.call, value: c.phone, Icon: PhoneIcon, href: c.phoneHref },
+  { label: t.footer.whatsapp, value: WHATSAPP.value, Icon: WhatsAppIcon, href: WHATSAPP.href, external: true },
   { label: t.footer.email, value: c.email, Icon: MailIcon, href: `mailto:${c.email}` },
   { label: t.footer.showroom, value: t.footer.showroomValue, Icon: PinIcon, href: "/contact" },
 ];
@@ -97,8 +100,8 @@ export async function SiteFooter() {
             <div className="flex flex-col gap-4 border-l border-line pl-4">
               <p className="text-[12px] leading-none tracking-[-0.04em] text-body">{t.footer.contactUs}</p>
               <div className="flex flex-col gap-4 md:flex-row md:flex-wrap">
-                {CONTACTS.map(({ label, value, Icon, href }) => (
-                  <Link key={label} href={href} className="group flex w-[218px] items-center gap-2 py-2">
+                {CONTACTS.map(({ label, value, Icon, href, external }) => (
+                  <Link key={label} href={href} target={external ? "_blank" : undefined} rel={external ? "noopener noreferrer" : undefined} className="group flex w-[218px] items-center gap-2 py-2">
                     <span className="flex size-10 shrink-0 items-center justify-center rounded-full border border-line text-brand transition-[background-color,border-color,color] duration-500 ease-out group-hover:border-dark group-hover:bg-dark group-hover:text-white">
                       <Icon />
                     </span>

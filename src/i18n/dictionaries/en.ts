@@ -603,6 +603,7 @@ export const en = {
     company: { projects: "Projects", brands: "Brands", about: "About", contacts: "Contacts" },
     contactUs: "Contact us",
     call: "Give us a call",
+    whatsapp: "WhatsApp",
     email: "Send us an email",
     showroom: "Simetria Showroom",
     showroomValue: "Vilnius, Lithuania",

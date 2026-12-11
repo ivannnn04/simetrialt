@@ -865,6 +865,7 @@ export const lt: Dictionary = {
     company: { projects: "Projektai", brands: "Gamintojai", about: "Apie", contacts: "Kontaktai" },
     contactUs: "Susisiekite su mumis",
     call: "Paskambinkite mums",
+    whatsapp: "WhatsApp",
     email: "Parašykite mums el. laišką",
     showroom: "„Simetria“ salonas",
     showroomValue: "Vilnius, Lietuva",

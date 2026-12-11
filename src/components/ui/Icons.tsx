@@ -41,6 +41,15 @@ export function PhoneIcon({ className }: IconProps) {
   );
 }
 
+export function WhatsAppIcon({ className }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" className={cn("size-5", className)} aria-hidden>
+      <path d="M3.5 20.5l1.2-4.3A8.5 8.5 0 1 1 8 19.4l-4.5 1.1z" stroke="currentColor" strokeWidth="1.25" strokeLinejoin="round" />
+      <path d="M9 8.5c.3 2.6 2.4 5 5.5 6l1.2-1.3-1.9-.9-.8.8c-.9-.4-1.8-1.3-2.2-2.2l.8-.8-.9-1.9L9 8.5z" stroke="currentColor" strokeWidth="1.1" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
 export function MailIcon({ className }: IconProps) {
   return (
     <svg viewBox="0 0 24 24" fill="none" className={cn("size-5", className)} aria-hidden>
