@@ -120,6 +120,10 @@ export function ProductForm({
               <input type="checkbox" name="inStock" defaultChecked={product?.inStock} />
               Yra sandėlyje – galima įsigyti iš karto
             </label>
+            <label className="flex items-center gap-2 text-zinc-600" title="Rodoma kortelėje, kai produkto nėra nei salone, nei sandėlyje">
+              Gamybos terminas
+              <input name="leadTime" defaultValue={product?.leadTime ?? ""} placeholder="pvz. 6–8 sav." className="w-32 rounded-md border border-zinc-300 px-2 py-1 text-sm" />
+            </label>
             <label className="flex items-center gap-2 text-zinc-600">
               Kiekis sandėlyje
               <input name="stockQty" type="number" min={0} defaultValue={product?.stockQty ?? ""} placeholder="nebūtina" className="w-24 rounded-md border border-zinc-300 px-2 py-1 text-sm" />

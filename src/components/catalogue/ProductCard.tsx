@@ -31,6 +31,8 @@ export type ProductCardData = {
   inStock?: boolean;
   /** on display in the Simetria showroom */
   inShowroom?: boolean;
+  /** manufacturing lead time of a made-to-order product, typed in the admin ("6–8 wks") */
+  leadTime?: string | null;
 };
 
 type Props = {
@@ -80,30 +82,12 @@ export function ProductCard({ product, className, imageClassName, compact = fals
           <div className="flex flex-col gap-[5px] leading-none">
             <p className={cn("text-[14px] tracking-[-0.04em] text-black transition-colors duration-300", hoverImage && "group-hover:text-white")}>{product.name}</p>
             <p className="text-[13px] tracking-[-0.04em] text-tertiary">{term(t, product.category)}</p>
-          </div>
-          {/* how it can be had: in the showroom, from stock, or made to order (shown when it is neither) */}
-          <div className="flex flex-col gap-1.5">
-            {product.inShowroom ? (
-              <span className={cn("flex w-fit items-center gap-1.5 text-[13px] leading-none tracking-[-0.04em] text-black transition-colors duration-300", hoverImage && "group-hover:text-white")}>
-                <span className="size-[6px] rounded-full bg-[#2f9e44]" aria-hidden />
-                {t.catalogue.inShowroom}
-              </span>
-            ) : null}
-            {product.inStock ? (
-              <span className={cn("flex w-fit items-center gap-1.5 text-[13px] leading-none tracking-[-0.04em] text-black transition-colors duration-300", hoverImage && "group-hover:text-white")}>
-                <span className="size-[6px] rounded-full bg-brand" aria-hidden />
-                {t.catalogue.inStock}
-              </span>
-            ) : null}
-            {!product.inShowroom && !product.inStock ? (
-              <span className={cn("flex w-fit items-center gap-1.5 text-[13px] leading-none tracking-[-0.04em] text-tertiary transition-colors duration-300", hoverImage && "group-hover:text-white/80")}>
-                <span className="size-[6px] rounded-full border border-current" aria-hidden />
-                {t.catalogue.madeToOrder}
-              </span>
+            {product.options && product.options > 1 ? (
+              <p className={cn("text-[13px] tracking-[-0.04em] text-tertiary transition-colors duration-300", hoverImage && "group-hover:text-white/80")}>{t.catalogue.options(product.options)}</p>
             ) : null}
           </div>
           {!compact && onSale && product.discount ? (
-            <span className="w-fit border border-brand px-2 py-1 text-[14px] leading-[1.3] tracking-[-0.04em] text-brand">
+            <span className="w-fit border border-[#fb3b30] px-2 py-1 text-[14px] leading-[1.3] tracking-[-0.04em] text-[#fb3b30]">
               {t.catalogue.off(product.discount)}
             </span>
           ) : null}
@@ -115,7 +99,7 @@ export function ProductCard({ product, className, imageClassName, compact = fals
         {onSale ? (
           <>
             <span className={cn("text-[13px] font-light leading-none line-through transition-colors duration-300", compact ? "text-black" : "text-secondary", hoverImage && "group-hover:text-white/80")}>{product.price}</span>
-            <span className={cn("text-brand", compact ? "text-[13px] font-light leading-none" : "text-[16px] leading-[1.3] tracking-[-0.04em]")}>
+            <span className={cn("text-[#fb3b30]", compact ? "text-[13px] font-light leading-none" : "text-[16px] leading-[1.3] tracking-[-0.04em]")}>
               {product.salePrice}
             </span>
           </>
@@ -125,11 +109,27 @@ export function ProductCard({ product, className, imageClassName, compact = fals
           </span>
         )}
         </span>
-        {product.options && product.options > 1 ? (
-          <span className={cn("text-[13px] tracking-[-0.04em] text-tertiary transition-colors duration-300", hoverImage && "group-hover:text-white/80")}>
-            {t.catalogue.options(product.options)}
+        {/* Figma availability (4578:36404): 8px dot + semibold 13px — in the showroom, from stock, or made to order */}
+        <span className={cn("flex items-center gap-1.5 text-[13px] font-semibold leading-[1.2] tracking-[-0.04em] transition-colors duration-300", hoverImage && "group-hover:text-white")}>
+            {product.inShowroom ? (
+              <>
+                <span className="size-2 shrink-0 rounded-full bg-[#389454]" aria-hidden />
+                <span className={cn("text-[#262626]", hoverImage && "group-hover:text-white")}>{t.catalogue.inShowroom}</span>
+              </>
+            ) : product.inStock ? (
+              <>
+                <span className="size-2 shrink-0 rounded-full bg-brand" aria-hidden />
+                <span className={cn("text-[#262626]", hoverImage && "group-hover:text-white")}>{t.catalogue.inStock}</span>
+              </>
+            ) : (
+              <>
+                <span className="size-2 shrink-0 rounded-full border border-[#6e6e6e]" aria-hidden />
+                <span className={cn("text-[#6e6e6e]", hoverImage && "group-hover:text-white/80")}>
+                  {product.leadTime ? `${t.catalogue.madeToOrder}: ${product.leadTime}` : t.catalogue.madeToOrder}
+                </span>
+              </>
+            )}
           </span>
-        ) : null}
       </div>
     </div>
   );

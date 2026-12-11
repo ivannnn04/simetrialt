@@ -22,6 +22,7 @@ export function toCard(p: ProductWithRelations): ProductCardData {
     hoverImage: p.images[1]?.url ?? null,
     inStock: p.inStock,
     inShowroom: p.inShowroom,
+    leadTime: p.leadTime,
   };
 }
 

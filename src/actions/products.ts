@@ -51,6 +51,7 @@ export async function saveProduct(id: string | null, formData: FormData) {
       const n = Number.parseInt(String(formData.get("stockQty") ?? ""), 10);
       return Number.isFinite(n) && n >= 0 ? n : null;
     })(),
+    leadTime: optional(formData.get("leadTime")),
     published: formData.get("published") === "on",
     categoryId,
   };

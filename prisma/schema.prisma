@@ -134,6 +134,10 @@ model Product {
    */
   inStock        Boolean          @default(false)
   stockQty       Int?
+  /**
+   * manufacturing lead time for a made-to-order product, typed by an editor, e.g. "6–8 wks"
+   */
+  leadTime       String?
   published      Boolean          @default(false)
   /**
    * Variants of one design share a group key; the catalogue shows one card per group.
