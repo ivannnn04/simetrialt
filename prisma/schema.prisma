@@ -313,6 +313,10 @@ model Customer {
   name            String
   company         String?
   /**
+   * required at sign-up; accounts created earlier have none
+   */
+  phone           String?
+  /**
    * set once the visitor confirmed the 6-digit code sent to their email; null = registration not finished
    */
   emailVerifiedAt DateTime?

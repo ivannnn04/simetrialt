@@ -39,12 +39,14 @@ export async function registerAction(_prev: AuthState, formData: FormData): Prom
     name: z.string().min(2, t.nameRequired),
     email: z.string().email(t.emailInvalid),
     password: z.string().min(8, t.passwordShort),
+    phone: z.string().min(1, t.phoneRequired).regex(/^[+\d][\d\s()-]{5,}$/, t.phoneInvalid),
     company: z.string().optional(),
   });
   const parsed = schema.safeParse({
     name: String(formData.get("name") ?? "").trim(),
     email: String(formData.get("email") ?? "").trim(),
     password: String(formData.get("password") ?? ""),
+    phone: String(formData.get("phone") ?? "").trim(),
     company: String(formData.get("company") ?? "").trim(),
   });
   if (!parsed.success) return { error: parsed.error.issues[0]?.message };

@@ -14,7 +14,7 @@ import { DotButton } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
 import { useT } from "@/i18n/client";
 
-type FieldErrors = Partial<Record<"name" | "email" | "password", string>>;
+type FieldErrors = Partial<Record<"name" | "email" | "phone" | "password", string>>;
 type Verify = { email: string; retryIn: number; kept: boolean };
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -52,6 +52,10 @@ export function AuthForm({
     if (mode === "register" && !get("name")) e.name = t.nameRequired;
     if (!get("email")) e.email = t.emailRequired;
     else if (!EMAIL_RE.test(get("email"))) e.email = t.emailInvalid;
+    if (mode === "register") {
+      if (!get("phone")) e.phone = t.phoneRequired;
+      else if (!/^[+\d][\d\s()-]{5,}$/.test(get("phone"))) e.phone = t.phoneInvalid;
+    }
     if (!get("password")) e.password = t.passwordRequired;
     else if (mode === "register" && get("password").length < 8) e.password = t.passwordShort;
     return e;
@@ -97,6 +101,7 @@ export function AuthForm({
             </>
           )}
           <Field name="email" type="email" label={t.email} required autoComplete="email" error={errors.email} />
+          {mode === "register" && <Field name="phone" type="tel" label={t.phone} required autoComplete="tel" error={errors.phone} />}
           <Field
             name="password"
             type="password"

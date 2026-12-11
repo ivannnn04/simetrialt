@@ -65,14 +65,14 @@ async function startVerification(
  * replaced, so an address typed by someone else can't block the real owner.
  */
 export async function registerCustomer(
-  input: { name: string; email: string; password: string; company?: string },
+  input: { name: string; email: string; password: string; phone: string; company?: string },
   locale: Locale
 ): Promise<VerifyStep | SendError | { error: "exists" }> {
   const email = input.email.toLowerCase();
   if (!mailConfigured()) return { error: "mail_not_configured" };
   const exists = await db.customer.findUnique({ where: { email } });
   if (exists?.emailVerifiedAt) return { error: "exists" };
-  const data = { name: input.name, company: input.company || null, passwordHash: await bcrypt.hash(input.password, 10) };
+  const data = { name: input.name, phone: input.phone, company: input.company || null, passwordHash: await bcrypt.hash(input.password, 10) };
   const customer = exists
     ? await db.customer.update({ where: { id: exists.id }, data })
     : await db.customer.create({ data: { email, ...data } });

@@ -75,7 +75,7 @@ export default async function CustomersAdmin() {
                 <td className="p-4">
                   <Link href={`/admin/customers/${c.id}`} className="font-medium underline">{c.name}</Link>
                   <p className="text-xs text-zinc-500">
-                    {c.email}{c.company ? ` · ${c.company}` : ""}
+                    {c.email}{c.phone ? ` · ${c.phone}` : ""}{c.company ? ` · ${c.company}` : ""}
                     {!c.emailVerifiedAt && <span className="text-amber-600"> · el. paštas nepatvirtintas</span>}
                   </p>
                 </td>
