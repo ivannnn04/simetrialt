@@ -832,7 +832,6 @@ export const lt: Dictionary = {
       pdfEstimate: "PDF: kainos skaičiavimas",
       pdfSheets: "PDF: produktų lapai",
       pdfDeck: "PDF: pristatymas",
-      pdfMood: "PDF: nuotaikos lenta",
       preparing: "Ruošiamas PDF…",
     },
     pdfDoc: {
@@ -868,7 +867,6 @@ export const lt: Dictionary = {
         selection: "Pasirinkimas",
         shoppingList: "Pirkinių sąrašas",
         inspiration: "Įkvėpimas",
-        moodTitle: "Nuotaikos lenta",
         noPhoto: "Nuotraukos nėra",
         columns: ["#", "", "Produktas", "Matmenys", "Kiekis", "Vieneto kaina", "Suma"],
       },
