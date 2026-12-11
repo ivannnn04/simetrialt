@@ -205,3 +205,17 @@ export async function getBrandCatalogue(brandName: string, take = 9): Promise<Br
     total: grouped.length,
   };
 }
+
+/**
+ * How many brands the catalogue carries, for the footer ("45+ brands"): distinct published brands, rounded down to a
+ * multiple of five and shown with a plus. Cached for an hour; 0 when the database is not available (the line is hidden).
+ */
+export const getBrandCountLabel = unstable_cache(
+  async (): Promise<string> => {
+    const rows = await tryDb("brand count", () => db.$queryRaw<{ n: number }[]>`SELECT COUNT(DISTINCT brand)::int AS n FROM "ProductGroupStat" WHERE brand IS NOT NULL AND brand <> ''`);
+    const n = rows?.[0]?.n ?? 0;
+    return n >= 5 ? `${Math.floor(n / 5) * 5}+` : n > 0 ? String(n) : "";
+  },
+  ["brand-count-label"],
+  { revalidate: 3600, tags: ["catalogue"] }
+);

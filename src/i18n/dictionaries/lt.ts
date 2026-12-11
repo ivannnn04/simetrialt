@@ -913,6 +913,7 @@ export const lt: Dictionary = {
     },
     company: { projects: "Projektai", brands: "Gamintojai", about: "Apie", wholesale: "Didmeniniai partneriai", faq: "DUK", contacts: "Kontaktai" },
     contactUs: "Susisiekite su mumis",
+    brandsStat: "prekės ženklų iš Italijos, Danijos, Ispanijos ir kitų šalių",
     call: "Paskambinkite mums",
     whatsapp: "Whats App",
     email: "Parašykite mums el. laišką",

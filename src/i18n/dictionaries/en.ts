@@ -649,6 +649,7 @@ export const en = {
     },
     company: { projects: "Projects", brands: "Brands", about: "About", wholesale: "Wholesale partners", faq: "FAQ", contacts: "Contacts" },
     contactUs: "Contact us",
+    brandsStat: "brands from Italy, Denmark, Spain and other countries",
     call: "Give us a call",
     whatsapp: "Whats App",
     email: "Send us an email",

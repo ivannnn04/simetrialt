@@ -7,6 +7,7 @@ import { cn } from "@/lib/cn";
 import { getT } from "@/i18n/server";
 import type { Dictionary } from "@/i18n/dictionaries";
 import { getContacts, type SiteContacts } from "@/lib/site-content";
+import { getBrandCountLabel } from "@/lib/products";
 
 type Item = { label: string; href: string; action?: "newsletter" };
 const columns = (t: Dictionary, c: SiteContacts): { heading: string; items: Item[] }[] => [
@@ -61,7 +62,7 @@ const contacts = (t: Dictionary, c: SiteContacts) => [
 
 /** Figma "Footer" (node 4263:30197; Lithuanian variant 4263:48375). */
 export async function SiteFooter() {
-  const [t, site] = await Promise.all([getT(), getContacts()]);
+  const [t, site, brandCount] = await Promise.all([getT(), getContacts(), getBrandCountLabel().catch(() => "")]);
   const COLUMNS = columns(t, site);
   const CONTACTS = contacts(t, site);
   return (
@@ -75,8 +76,17 @@ export async function SiteFooter() {
               </h2>
               <p className="max-w-[364px] text-[16px] leading-[1.3] tracking-[-0.04em] text-secondary">{t.footer.text}</p>
             </div>
-            <div>
-              <DotButton href="/contact">{t.footer.cta}</DotButton>
+            <div className="flex flex-col gap-4">
+              <div>
+                <DotButton href="/contact">{t.footer.cta}</DotButton>
+              </div>
+              {/* Figma "Brands stat" (4572:65704): how many brands we represent */}
+              {brandCount && (
+                <Link href="/brands" className="group flex items-center gap-2 text-black/70 transition-colors hover:text-ink">
+                  <span className="text-[24px] font-medium leading-none tracking-[-0.04em]">{brandCount}</span>
+                  <span className="text-[15px] leading-[1.4] tracking-[-0.04em] group-hover:underline">{t.footer.brandsStat}</span>
+                </Link>
+              )}
             </div>
           </div>
 
