@@ -589,6 +589,14 @@ export const lt: Dictionary = {
       weekdays: ["Sk", "Pr", "An", "Tr", "Kt", "Pn", "Št"],
     },
   },
+  wholesale: {
+    meta: { title: "Didmeniniai partneriai — Simetria LT", description: "Didmeninis bendradarbiavimas su „Simetria“: susisiekite su komanda ir peržiūrėkite atstovaujamus prekių ženklus." },
+    crumb: "Didmeniniai partneriai",
+    title: "Didmeniniai partneriai",
+    text: "Dirbame su mažmenininkais, studijomis ir rangovais didmeninių ir verslo užsakymų klausimais. Parašykite mūsų komandai ir suderinkime kiekius, sąlygas bei pristatymą arba peržiūrėkite atstovaujamus prekių ženklus.",
+    emailLabel: "Didmeniniai užsakymai",
+    brandsCta: "Atstovaujami prekių ženklai",
+  },
   catalogue: {
     meta: "Produktai — Simetria LT",
     home: "Pagrindinis puslapis",
@@ -868,7 +876,7 @@ export const lt: Dictionary = {
       bespoke: "Individualūs interjero sprendimai",
       installation: "Įrengimas ir garantinis aptarnavimas",
     },
-    company: { projects: "Projektai", brands: "Gamintojai", about: "Apie", contacts: "Kontaktai" },
+    company: { projects: "Projektai", brands: "Gamintojai", about: "Apie", wholesale: "Didmeniniai partneriai", contacts: "Kontaktai" },
     contactUs: "Susisiekite su mumis",
     call: "Paskambinkite mums",
     whatsapp: "Whats App",

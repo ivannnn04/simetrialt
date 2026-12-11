@@ -327,6 +327,14 @@ export const en = {
       weekdays: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
     },
   },
+  wholesale: {
+    meta: { title: "Wholesale partners — Simetria LT", description: "Wholesale and trade partnerships with Simetria: contact our team and see the brands we represent." },
+    crumb: "Wholesale partners",
+    title: "Wholesale partners",
+    text: "We work with retailers, studios and contractors on wholesale and trade orders. Write to our team to agree volumes, terms and delivery, or browse the brands we represent.",
+    emailLabel: "Wholesale orders",
+    brandsCta: "Brands we represent",
+  },
   catalogue: {
     meta: "Products — Simetria LT",
     home: "Home",
@@ -606,7 +614,7 @@ export const en = {
       bespoke: "Bespoke interior solutions",
       installation: "Installation & after-sales support",
     },
-    company: { projects: "Projects", brands: "Brands", about: "About", contacts: "Contacts" },
+    company: { projects: "Projects", brands: "Brands", about: "About", wholesale: "Wholesale partners", contacts: "Contacts" },
     contactUs: "Contact us",
     call: "Give us a call",
     whatsapp: "Whats App",
