@@ -5,7 +5,7 @@ import { startTransition, useOptimistic, useState } from "react";
 import { useHref, useT } from "@/i18n/client";
 import { term, type Dictionary } from "@/i18n/dictionaries";
 import { cn } from "@/lib/cn";
-import { CaretIcon, SearchIcon } from "@/components/ui/Icons";
+import { CaretIcon, CloseIcon, SearchIcon } from "@/components/ui/Icons";
 
 export type FilterGroup = { key: string; label: string; options: { value: string; label: string }[] | string[] };
 
@@ -157,8 +157,22 @@ export function Filters({ groups, basePath = "/catalogue" }: { groups: FilterGro
             onKeyDown={(e) => e.key === "Enter" && applySearch()}
             placeholder={t.nav.search}
             aria-label={t.nav.search}
-            className="min-w-0 flex-1 bg-transparent text-[18px] font-medium leading-none tracking-[-0.04em] text-[#57595b] placeholder:text-[#57595b] focus:outline-none"
+            // the browser's own (blue) clear button is hidden; ours is below
+            className="min-w-0 flex-1 bg-transparent text-[18px] font-medium leading-none tracking-[-0.04em] text-[#57595b] placeholder:text-[#57595b] focus:outline-none [&::-webkit-search-cancel-button]:appearance-none [&::-webkit-search-decoration]:appearance-none"
           />
+          {query && (
+            <button
+              type="button"
+              aria-label={t.catalogue.reset}
+              onClick={() => {
+                setQuery("");
+                if (params.get("q")) update((p) => p.delete("q"));
+              }}
+              className="shrink-0 text-black transition-colors hover:text-accent"
+            >
+              <CloseIcon className="size-4" />
+            </button>
+          )}
         </label>
         {sections}
         <button
