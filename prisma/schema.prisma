@@ -235,6 +235,15 @@ model ProductText {
   description String
 }
 
+/// What a product photo shows: "cutout" (product on a plain studio background) or "interior" (room / outdoor scene),
+/// detected from the photo's border; a photo whose kind is unclear has no row. Keyed by the photo URL. Read with raw SQL.
+model PhotoKind {
+  url       String   @id
+  kind      String
+  score     Float?
+  updatedAt DateTime @default(now())
+}
+
 /// Editor-set flags of a variant group (key = groupKey, or the product id when it has none). Read with raw SQL.
 model GroupFlag {
   groupKey   String   @id
