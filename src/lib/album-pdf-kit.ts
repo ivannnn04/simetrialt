@@ -1,6 +1,7 @@
 /** Helpers shared by the rich album PDFs (product sheets and presentation): photos, text fitting. */
 
-export type LoadedPhoto = { data: string; w: number; h: number };
+/** `nw` × `nh` is the size of the original photo (the data may be scaled down): it tells how sharp a print can be. */
+export type LoadedPhoto = { data: string; w: number; h: number; nw: number; nh: number };
 
 /**
  * Loads a photo (the storage allows cross-origin reads) and returns it as a JPEG data URL, scaled down to `maxPx` on the
@@ -39,7 +40,7 @@ export async function loadPhoto(url: string | null | undefined, maxPx = 900, asp
     ctx.fillStyle = "#ffffff";
     ctx.fillRect(0, 0, w, h);
     ctx.drawImage(img, sx, sy, sw, sh, 0, 0, w, h);
-    return { data: canvas.toDataURL("image/jpeg", 0.82), w, h };
+    return { data: canvas.toDataURL("image/jpeg", 0.82), w, h, nw: sw, nh: sh };
   } catch {
     return null;
   }

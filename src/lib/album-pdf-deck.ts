@@ -24,9 +24,26 @@ export async function buildDeckPdf(input: RichPdfInput): Promise<{ doc: jsPDF; f
 
   // photos
   const cutouts = await loadPhotos(items, (i) => loadPhoto(i.cutoutUrl, 700));
-  const roomUrls = [...new Set(items.map((i) => i.interiorUrl).filter((u): u is string => !!u))].slice(0, 6);
-  const rooms = await loadPhotos(roomUrls, (u) => loadPhoto(u, 1100));
-  const roomPhotos = rooms.filter((r): r is LoadedPhoto => !!r);
+  const roomUrls = [...new Set(items.map((i) => i.interiorUrl).filter((u): u is string => !!u))].slice(0, 14);
+  const rooms = await loadPhotos(roomUrls, (u) => loadPhoto(u, 1400));
+  // sharpest first: a small photo stretched over a page prints blurry, so it is not used at all
+  const dpi = (p: LoadedPhoto, boxW: number, boxH: number) => {
+    const scale = Math.max(boxW / p.nw, boxH / p.nh); // mm per original pixel when the photo covers the box
+    return 25.4 / scale;
+  };
+  const MIN_DPI = 110;
+  const half = W / 2;
+  const coverCandidates = rooms
+    .filter((r): r is LoadedPhoto => !!r)
+    .map((p) => ({ p, d: dpi(p, half, H) }))
+    .filter((c) => c.d >= MIN_DPI)
+    .sort((a, b) => b.d - a.d);
+  const coverPhoto = coverCandidates[0]?.p ?? null;
+  const cw0 = (W - 2 * M - 8) / 3, ch0 = 70;
+  const roomPhotos = rooms
+    .filter((r): r is LoadedPhoto => !!r && r !== coverPhoto && dpi(r, cw0, ch0) >= 90)
+    .sort((a, b) => dpi(b, cw0, ch0) - dpi(a, cw0, ch0))
+    .slice(0, 6);
 
   const running = (title: string) => {
     if (logo) doc.addImage(logo, "PNG", M, 10, 26, (26 * LOGO_PNG_SIZE.height) / LOGO_PNG_SIZE.width);
@@ -43,8 +60,6 @@ export async function buildDeckPdf(input: RichPdfInput): Promise<{ doc: jsPDF; f
   };
 
   // ---- cover ----
-  const coverPhoto = roomPhotos[0] ?? null;
-  const half = W / 2;
   if (coverPhoto) {
     // the room photo covers the right half; what spills over to the left is hidden by the cream half drawn next
     const have = coverPhoto.w / coverPhoto.h;
