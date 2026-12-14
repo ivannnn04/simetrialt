@@ -362,6 +362,10 @@ model Collection {
    * customer-made sections (rooms, floors…): [{ id, name, note, sort }]; items point to one by sectionId
    */
   sections   Json             @default("[]")
+  /**
+   * the designer's free-form board (Excalidraw scene: elements, no image data): see actions/collection-board
+   */
+  board      Json?
   createdAt  DateTime         @default(now())
   updatedAt  DateTime         @updatedAt
 }

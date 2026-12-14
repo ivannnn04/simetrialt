@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "@/components/ui/Link";
 import {
   addSection,
@@ -95,6 +96,8 @@ const PLUS = "M6 12h12M12 6v12";
 const CLOSE = "M7 7l10 10M17 7L7 17";
 const LIST = "M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01";
 const GRID = "M4 4h16v16H4zM9.5 4v16M14.5 4v16";
+const AlbumBoard = dynamic(() => import("@/components/account/AlbumBoard"), { ssr: false, loading: () => <div className="h-[72vh] min-h-[480px] w-full animate-pulse bg-[#f2f2f2]" /> });
+const BOARD = "M3 5h8v6H3zM13 5h8v4h-8zM3 13h5v6H3zM10 13h11v6H10z";
 const UP = "M7 14l5-5 5 5";
 const DOWN = "M7 10l5 5 5-5";
 
@@ -115,7 +118,8 @@ export function AlbumTable({
   // Real albums re-render from the store; sample albums keep their edits in local state only.
   const rows = readOnly ? localRows : initial;
   const [sort, setSort] = useState<Sort>("category");
-  const [view, setView] = useState<"list" | "grid">("list");
+  const [view, setView] = useState<"list" | "grid" | "board">("list");
+  const [boardFull, setBoardFull] = useState(false);
 
   const sorted = useMemo(() => {
     const list = [...rows];
@@ -487,6 +491,18 @@ export function AlbumTable({
             >
               <Icon d={GRID} size={22} />
             </button>
+            <button
+              type="button"
+              aria-label={a.board.view}
+              aria-pressed={view === "board"}
+              onClick={() => setView("board")}
+              className={cn(
+                "flex size-8 items-center justify-center transition-colors",
+                view === "board" ? "text-ink" : "text-tertiary hover:text-ink",
+              )}
+            >
+              <Icon d={BOARD} size={22} />
+            </button>
           </div>
         </div>
         <div className="flex flex-col gap-3 sm:flex-row">
@@ -511,7 +527,17 @@ export function AlbumTable({
         </div>
       </div>
 
-      <div className="flex flex-col gap-10 lg:flex-row lg:items-start lg:justify-between">
+      {view === "board" && (
+        <AlbumBoard
+          collectionId={collectionId}
+          rows={sorted}
+          readOnly={readOnly}
+          fullscreen={boardFull}
+          onFullscreen={setBoardFull}
+          labels={a.board}
+        />
+      )}
+      <div className={cn("flex flex-col gap-10 lg:flex-row lg:items-start lg:justify-between", view === "board" && "hidden")}>
         <div className="flex w-full min-w-0 flex-col gap-14 lg:flex-1">
           {groups.map((g, gi) => {
             const emptyText = g.section ? a.sections.empty : a.empty;
