@@ -207,7 +207,15 @@ export function ProductInfo({ product, variant, onSelect }: Props) {
                 // base options): hidden instead of showing "—" and every value of the card
                 // …or only the "Standard" stand-in for variants without this option
                 (!variant.attrs[axis.key] && !valuesFor(index).length) ||
-                (axis.standard != null && valuesFor(index).every((v) => axis.values.indexOf(v) === axis.standard)) ? null : (
+                (axis.standard != null && valuesFor(index).every((v) => axis.values.indexOf(v) === axis.standard)) ? null : valuesFor(index).length === 1 &&
+                  product.variants.length > 1 &&
+                  variant.attrs[axis.key] ? (
+                // only one value under the choices above (a finish that exists in one beam angle only): nothing to pick, so a
+                // plain specification line instead of a selector with a single button
+                <p key={axis.key} className="text-[16px] uppercase leading-[1.3] tracking-[-0.04em] text-[#2b2b2b]">
+                  {term(t, axis.key)}: <span className="normal-case">{variant.attrs[axis.key]}</span>
+                </p>
+                ) : (
                 <div key={axis.key} className="flex flex-col gap-3">
                   {!longFor(index) && (
                   <p className="text-[16px] uppercase leading-[1.3] tracking-[-0.04em] text-[#2b2b2b]">
