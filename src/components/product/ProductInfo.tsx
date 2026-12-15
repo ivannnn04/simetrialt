@@ -143,6 +143,20 @@ export function ProductInfo({ product, variant, onSelect }: Props) {
   const extras = [...product.options, ...(variant.ownOptions ?? [])];
   const [ticked, setTicked] = useState<Record<string, boolean>>({});
   const extraKey = (o: { section: string; label: string }) => `${o.section}|${o.label}`;
+  // "<seat type> fabric group G1…G11" options: folded into one optional picker (seat type, then price group)
+  // instead of a long row of tick boxes; the choice still ticks the matching option, so totals and inquiry work as before
+  type Extra = (typeof extras)[number];
+  const fabricRe = /^(.+?)\s+(?:fabric\s+)?(?:price\s+)?group\s+([A-Z]?\d+[A-Z]?)\b\s*(?:\(.*\))?\s*$/i;
+  const fabricFamilies = (sec: string) => {
+    const m = new Map<string, { o: Extra; group: string }[]>();
+    for (const o of extras) {
+      if (o.section !== sec) continue;
+      const r = o.label.match(fabricRe);
+      if (r) m.set(r[1].trim(), [...(m.get(r[1].trim()) ?? []), { o, group: r[2].toUpperCase() }]);
+    }
+    return Array.from(m).filter(([, v]) => v.length >= 3);
+  };
+  const [seatSel, setSeatSel] = useState<Record<string, string>>({});
   const pickedExtras = extras.filter((o) => ticked[extraKey(o)]);
   const extrasCents = pickedExtras.reduce((n, o) => n + (o.priceCents ?? 0), 0);
   const extraSections = Array.from(new Set(extras.map((o) => o.section)));
@@ -289,8 +303,71 @@ export function ProductInfo({ product, variant, onSelect }: Props) {
               {extraSections.map((sec) => (
                 <div key={sec || "extras"} className="flex flex-col gap-2">
                   <p className="text-[16px] leading-[1.3] tracking-[-0.04em] text-black">{sec || p.extras}</p>
+                  {(() => {
+                    const fams = fabricFamilies(sec);
+                    if (!fams.length) return null;
+                    const all = fams.flatMap(([, v]) => v);
+                    const seat = seatSel[sec] ?? null;
+                    const tickedNow = all.find((x) => ticked[extraKey(x.o)]);
+                    const setOnly = (target: Extra | null) =>
+                      setTicked((x) => {
+                        const next = { ...x };
+                        for (const a of all) delete next[extraKey(a.o)];
+                        if (target) next[extraKey(target)] = true;
+                        return next;
+                      });
+                    const pill = (on: boolean) =>
+                      cn(
+                        "border px-3 py-2 text-[14px] leading-[1.3] tracking-[-0.04em]",
+                        on ? "border-[#1f1f1f] bg-[#1f1f1f] text-white" : "border-[#e2e2e2] text-black hover:border-dark"
+                      );
+                    const rows = fams.find(([k]) => k === seat)?.[1] ?? [];
+                    return (
+                      <div className="flex flex-col gap-3">
+                        <div className="flex flex-wrap gap-2">
+                          <button type="button" className={pill(!seat)} onClick={() => { setSeatSel((s) => { const n = { ...s }; delete n[sec]; return n; }); setOnly(null); }}>
+                            {p.fabricNone}
+                          </button>
+                          {fams.map(([k]) => (
+                            <button
+                              key={k}
+                              type="button"
+                              className={pill(seat === k)}
+                              onClick={() => {
+                                setSeatSel((s) => ({ ...s, [sec]: k }));
+                                // keep the price group already chosen when switching seat type
+                                const same = tickedNow ? fams.find(([kk]) => kk === k)?.[1].find((x) => x.group === tickedNow.group) : undefined;
+                                setOnly(same ? same.o : null);
+                              }}
+                            >
+                              {k}
+                            </button>
+                          ))}
+                        </div>
+                        {seat && (
+                          <>
+                            <p className="text-[14px] leading-[1.3] tracking-[-0.04em] text-[#2b2b2b]">
+                              {p.fabricGroup}
+                              <span className="block text-[12px] text-[#6b6b6b]">{p.fabricHint}</span>
+                            </p>
+                            <div className="flex flex-wrap gap-2">
+                              {rows.map(({ o, group }) => {
+                                const on = !!ticked[extraKey(o)];
+                                return (
+                                  <button key={extraKey(o)} type="button" role="checkbox" aria-checked={on} className={pill(on)} onClick={() => setOnly(on ? null : o)}>
+                                    {group}
+                                    {o.price ? ` ${o.price}` : ""}
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          </>
+                        )}
+                      </div>
+                    );
+                  })()}
                   {extras
-                    .filter((o) => o.section === sec)
+                    .filter((o) => o.section === sec && !fabricFamilies(sec).some(([, v]) => v.some((x) => x.o === o)))
                     .map((o) => {
                       const on = !!ticked[extraKey(o)];
                       return (
