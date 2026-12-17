@@ -358,7 +358,8 @@ async function buildFilterOptions(category: string[], saleOnly: boolean, fromSta
       categories,
       collections: [...(hasBest ? ["Best sellers"] : []), ...(hasIcons ? ["Design icons"] : [])],
       typologies: typologies.map((t) => t.v).filter(Boolean),
-      brands: brands.map((b) => b.v).filter(Boolean),
+      // brands A–Z, ignoring case and accents ("Wästberg" after "Vondom", "&tradition" by its letters)
+      brands: brands.map((b) => b.v).filter(Boolean).sort((a, b) => a.localeCompare(b, "en", { sensitivity: "base", ignorePunctuation: true })),
       materialOptions,
       stocked: stocked > 0,
     };
