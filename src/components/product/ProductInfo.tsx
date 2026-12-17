@@ -298,6 +298,66 @@ export function ProductInfo({ product, variant, onSelect }: Props) {
             </div>
           )}
 
+          {choices.length > 0 && (
+            <div className="flex w-full max-w-[448px] flex-col gap-7">
+              {choices.map((g) => {
+                const current = g.items.find((i) => i.label === picked[g.title]);
+                const set = (label: string) => setPicked((x) => ({ ...x, [g.title]: label }));
+                const withImages = g.items.some((i) => i.image);
+                return (
+                  <div key={g.title} className="flex flex-col gap-3">
+                    <p className="text-[16px] uppercase leading-[1.3] tracking-[-0.04em] text-[#2b2b2b]">
+                      {term(t, g.title)}:{" "}
+                      <span className="normal-case">{current ? [current.label, current.code].filter(Boolean).join(" · ") : p.notChosen}</span>
+                    </p>
+                    {withImages ? (
+                      <div className="flex flex-wrap items-center gap-2">
+                        {g.items.map((i) => {
+                          const active = current?.label === i.label;
+                          const name = [i.label, i.code, i.note].filter(Boolean).join(" · ");
+                          return (
+                            <button
+                              key={i.label}
+                              type="button"
+                              title={name}
+                              aria-label={name}
+                              aria-pressed={active}
+                              onClick={() => set(i.label)}
+                              className={cn(
+                                "flex size-10 items-center justify-center rounded-full border-2 p-[2px] transition-colors duration-300",
+                                active ? "border-[#1f1f1f]" : "border-transparent hover:border-line"
+                              )}
+                            >
+                              {/* eslint-disable-next-line @next/next/no-img-element */}
+                              <img src={i.image} alt="" className="size-full rounded-full border border-[#e2e2e2] object-cover" />
+                            </button>
+                          );
+                        })}
+                      </div>
+                    ) : g.items.length === 1 ? (
+                      <p className="text-[14px] leading-[1.3] tracking-[-0.04em] text-[#2b2b2b]">{g.items[0].label}</p>
+                    ) : (
+                      <select
+                        value={current?.label ?? ""}
+                        onChange={(e) => set(e.target.value)}
+                        className="h-[39px] w-full border border-[#e2e2e2] bg-transparent px-3 text-[14px] tracking-[-0.04em] text-black focus:border-dark focus:outline-none"
+                      >
+                        <option value="">{p.choose}</option>
+                        {g.items.map((i) => (
+                          <option key={i.label} value={i.label}>
+                            {i.label}
+                          </option>
+                        ))}
+                      </select>
+                    )}
+                    {g.note && <p className="text-[12px] leading-[1.35] tracking-[-0.02em] text-secondary">{g.note}</p>}
+                  </div>
+                );
+              })}
+              <p className="text-[12px] leading-[1.35] tracking-[-0.02em] text-secondary">{p.chooseHint}</p>
+            </div>
+          )}
+
           {extras.length > 0 && (
             <div className="flex w-full max-w-[560px] flex-col gap-5">
               {extraSections.map((sec) => (
@@ -401,66 +461,6 @@ export function ProductInfo({ product, variant, onSelect }: Props) {
                   {p.totalWithExtras}: {formatPrice(variant.priceCents + extrasCents)}
                 </p>
               )}
-            </div>
-          )}
-
-          {choices.length > 0 && (
-            <div className="flex w-full max-w-[448px] flex-col gap-7">
-              {choices.map((g) => {
-                const current = g.items.find((i) => i.label === picked[g.title]);
-                const set = (label: string) => setPicked((x) => ({ ...x, [g.title]: label }));
-                const withImages = g.items.some((i) => i.image);
-                return (
-                  <div key={g.title} className="flex flex-col gap-3">
-                    <p className="text-[16px] uppercase leading-[1.3] tracking-[-0.04em] text-[#2b2b2b]">
-                      {term(t, g.title)}:{" "}
-                      <span className="normal-case">{current ? [current.label, current.code].filter(Boolean).join(" · ") : p.notChosen}</span>
-                    </p>
-                    {withImages ? (
-                      <div className="flex flex-wrap items-center gap-2">
-                        {g.items.map((i) => {
-                          const active = current?.label === i.label;
-                          const name = [i.label, i.code, i.note].filter(Boolean).join(" · ");
-                          return (
-                            <button
-                              key={i.label}
-                              type="button"
-                              title={name}
-                              aria-label={name}
-                              aria-pressed={active}
-                              onClick={() => set(i.label)}
-                              className={cn(
-                                "flex size-10 items-center justify-center rounded-full border-2 p-[2px] transition-colors duration-300",
-                                active ? "border-[#1f1f1f]" : "border-transparent hover:border-line"
-                              )}
-                            >
-                              {/* eslint-disable-next-line @next/next/no-img-element */}
-                              <img src={i.image} alt="" className="size-full rounded-full border border-[#e2e2e2] object-cover" />
-                            </button>
-                          );
-                        })}
-                      </div>
-                    ) : g.items.length === 1 ? (
-                      <p className="text-[14px] leading-[1.3] tracking-[-0.04em] text-[#2b2b2b]">{g.items[0].label}</p>
-                    ) : (
-                      <select
-                        value={current?.label ?? ""}
-                        onChange={(e) => set(e.target.value)}
-                        className="h-[39px] w-full border border-[#e2e2e2] bg-transparent px-3 text-[14px] tracking-[-0.04em] text-black focus:border-dark focus:outline-none"
-                      >
-                        <option value="">{p.choose}</option>
-                        {g.items.map((i) => (
-                          <option key={i.label} value={i.label}>
-                            {i.label}
-                          </option>
-                        ))}
-                      </select>
-                    )}
-                    {g.note && <p className="text-[12px] leading-[1.35] tracking-[-0.02em] text-secondary">{g.note}</p>}
-                  </div>
-                );
-              })}
-              <p className="text-[12px] leading-[1.35] tracking-[-0.02em] text-secondary">{p.chooseHint}</p>
             </div>
           )}
 
