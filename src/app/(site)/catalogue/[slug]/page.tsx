@@ -53,6 +53,16 @@ export default async function ProductPage({ params }: Params) {
       <SiteHeader variant="solid" />
       <ProductDetails product={product} crumbs={<Breadcrumbs items={crumbs} highlight={crumbs.length > 3 ? crumbs.length - 2 : undefined} />} staff={Boolean(staff)} />
 
+      <div id="accessories" className="scroll-mt-24" />
+      {product.accessories?.required.length ? (
+        <ProductLine products={product.accessories.required} title={t.product.accRequired} cta={null} className="pt-[80px] md:pt-[120px]" />
+      ) : null}
+      {product.accessories?.optional.length ? (
+        <ProductLine products={product.accessories.optional} title={t.product.accOptional} cta={null} className="pt-[80px] md:pt-[120px]" />
+      ) : null}
+      {product.accessories?.fits.length ? (
+        <ProductLine products={product.accessories.fits} title={t.product.accFits} cta={null} className="pt-[80px] md:pt-[120px]" />
+      ) : null}
       <ProductLine products={product.related} title={t.product.related} cta={null} className="pt-[120px]" />
     </div>
   );

@@ -510,6 +510,11 @@ export function ProductInfo({ product, variant, onSelect }: Props) {
             {p.inquire}
           </Link>
         </div>
+        {product.accessories && (product.accessories.required.length > 0 || product.accessories.optional.length > 0) && (
+          <a href="#accessories" className="text-[14px] leading-[1.3] tracking-[-0.04em] text-[#2b2b2b] underline underline-offset-4 transition-colors hover:text-accent">
+            {product.accessories.required.length ? p.accRequired : p.accOptional} ↓
+          </a>
+        )}
       </div>
 
       {/* Details accordion (node 4217:46921): first row open by default */}

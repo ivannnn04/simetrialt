@@ -58,6 +58,7 @@ export async function localizeProduct(p: ProductView, locale: Locale): Promise<P
   });
   p.choices?.forEach((g) => (add(g.note), g.items.forEach((i) => (add(i.label), add(i.note)))));
   p.related.forEach((r) => add(r.category));
+  if (p.accessories) [...p.accessories.required, ...p.accessories.optional, ...p.accessories.fits].forEach((r) => add(r.category));
   const optTexts = (o: { section: string; label: string; note: string }) => (add(o.section), add(o.label), add(o.note));
   p.options.forEach(optTexts);
   p.variants.forEach((v) => v.ownOptions?.forEach(optTexts));
@@ -98,5 +99,10 @@ export async function localizeProduct(p: ProductView, locale: Locale): Promise<P
     options: p.options.map((o) => ({ ...o, section: t(o.section), label: t(o.label), note: t(o.note) })),
     choices: groups(p.choices),
     related: p.related.map((r) => ({ ...r, category: t(r.category) })),
+    accessories: p.accessories && {
+      required: p.accessories.required.map((r) => ({ ...r, category: t(r.category) })),
+      optional: p.accessories.optional.map((r) => ({ ...r, category: t(r.category) })),
+      fits: p.accessories.fits.map((r) => ({ ...r, category: t(r.category) })),
+    },
   };
 }

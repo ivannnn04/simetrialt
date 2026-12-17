@@ -655,6 +655,10 @@ export const en = {
     inStock: "In stock — available immediately",
     stockQty: (n: number) => `${n} pcs`,
     related: "Related Products",
+    accRequired: "Required for installation",
+    accOptional: "Accessories & spare parts",
+    accFits: "Fits",
+    accAll: (name: string) => `All accessories for ${name}`,
     description: "A hand-blown glass pendant with a softly diffused silhouette, designed to anchor a dining or reception area without overwhelming it. Suited to both residential and hospitality specification.",
   },
   thankYou: {

@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { requireEditor } from "@/lib/auth";
 import { fillDescriptions } from "@/lib/product-text";
 import { ProductForm } from "@/components/ProductForm";
+import { ProductAccessories } from "@/components/admin/ProductAccessories";
 
 export default async function EditProduct({
   params,
@@ -24,6 +25,7 @@ export default async function EditProduct({
     <div>
       <h1 className="mb-6 text-2xl font-semibold">Redaguoti: {product.name}</h1>
       <ProductForm product={product} categories={categories} />
+      <ProductAccessories productId={product.id} />
     </div>
   );
 }

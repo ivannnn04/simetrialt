@@ -228,6 +228,21 @@ model ProductOption {
   @@index([productId])
 }
 
+/// An accessory / spare part / component that fits a design: groupKey = the design (all its variants), accessoryKey =
+/// the accessory's design (a separate product card the buyer can also order on its own). required = needed to install
+/// or power the design (track, driver, power base…), shown first on the product page.
+model ProductAccessory {
+  id           String  @id @default(cuid())
+  groupKey     String
+  accessoryKey String
+  required     Boolean @default(false)
+  note         String  @default("")
+  sort         Int     @default(0)
+
+  @@unique([groupKey, accessoryKey])
+  @@index([accessoryKey])
+}
+
 /// One description per design: variants of a group whose description is identical store "" in Product.description and the
 /// text lives here (read it through fillDescriptions in src/lib/product-text.ts).
 model ProductText {

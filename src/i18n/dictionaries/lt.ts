@@ -919,6 +919,10 @@ export const lt: Dictionary = {
     inStock: "Sandėlyje – galima įsigyti iš karto",
     stockQty: (n: number) => `${n} vnt.`,
     related: "Susiję produktai",
+    accRequired: "Būtina montavimui",
+    accOptional: "Priedai ir atsarginės dalys",
+    accFits: "Tinka",
+    accAll: (name: string) => `Visi ${name} priedai`,
     description: "Rankomis išpūstas stiklinis pakabinamas šviestuvas su švelniai išsklaidytu siluetu, sukurtas tam, kad taptų valgomojo ar priėmimo zonos akcentu, tačiau jos neužgožtų. Tinka tiek gyvenamiesiems, tiek viešbučių ir restoranų interjerams.",
   },
   thankYou: {

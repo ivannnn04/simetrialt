@@ -67,7 +67,51 @@ export type ProductView = {
   /** colour / material choices of the brand (frame colour, fabric…), each limited to the variants that offer it */
   choices?: SwatchGroup[];
   related: ProductCardData[];
+  /** accessories / spare parts of this design (required ones: needed to install or power it) and, on an accessory's
+   *  own page, the designs it fits; each is a separate card the buyer can also order on its own */
+  accessories?: { required: ProductCardData[]; optional: ProductCardData[]; fits: ProductCardData[] };
 };
+
+/** One card per design (group key), in the given order: the design's representative product, "from" its lowest price. */
+async function designCards(keys: string[]): Promise<ProductCardData[]> {
+  if (!keys.length) return [];
+  const stats = await db.productGroupStat.findMany({
+    where: { groupKey: { in: keys } },
+    select: { groupKey: true, repRelevance: true, n: true, minEff: true, maxEff: true },
+  });
+  if (!stats.length) return [];
+  const reps = await db.product.findMany({
+    where: { id: { in: stats.map((s) => s.repRelevance) }, published: true },
+    include: { category: true, images: { orderBy: { sort: "asc" }, take: 2 } },
+  });
+  const byKey = new Map(stats.map((s) => [s.groupKey, s]));
+  return keys.flatMap((k) => {
+    const s = byKey.get(k);
+    const rep = s && reps.find((r) => r.id === s.repRelevance);
+    if (!s || !rep) return [];
+    return [{ ...toCard(rep), options: s.n > 1 ? s.n : undefined, fromPrice: s.minEff !== s.maxEff, price: shopPrice(s.minEff, rep.currency), salePrice: null, discount: null }];
+  });
+}
+
+/** Accessories linked to a design (ProductAccessory) and the designs an accessory fits; empty when the table is missing. */
+async function accessoriesOf(groupKey: string): Promise<ProductView["accessories"]> {
+  try {
+    const [own, fits] = await Promise.all([
+      db.productAccessory.findMany({ where: { groupKey }, orderBy: [{ required: "desc" }, { sort: "asc" }] }),
+      db.productAccessory.findMany({ where: { accessoryKey: groupKey }, orderBy: { sort: "asc" }, take: 24 }),
+    ]);
+    if (!own.length && !fits.length) return undefined;
+    const [required, optional, fitCards] = await Promise.all([
+      designCards(own.filter((a) => a.required).map((a) => a.accessoryKey)),
+      designCards(own.filter((a) => !a.required).map((a) => a.accessoryKey)),
+      designCards(fits.map((a) => a.groupKey)),
+    ]);
+    return { required, optional, fits: fitCards };
+  } catch (e) {
+    console.error("accessories unavailable:", e instanceof Error ? e.message : e);
+    return undefined;
+  }
+}
 
 export const DESCRIPTION =
   "A hand-blown glass pendant with a softly diffused silhouette, designed to anchor a dining or reception area without overwhelming it. Suited to both residential and hospitality specification.";
@@ -353,6 +397,7 @@ export async function loadProduct(slug: string): Promise<ProductView | null> {
         details: [...current.details, ...(swatches.length ? [{ title: "Colours & materials", body: "", swatches }] : [])],
         choices,
         related: relatedCards.length ? relatedCards.map(toCard) : SAMPLE_CATALOGUE.slice(0, 6).map(sampleToCard),
+        accessories: await accessoriesOf(groupKey),
       };
     } catch (e) {
       console.error("loadProduct: database unavailable", e);
