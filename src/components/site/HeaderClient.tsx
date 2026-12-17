@@ -40,7 +40,7 @@ const CATEGORIES: Category[] = [
   {
     label: "Furniture",
     groups: [
-      { heading: "LIVING", items: ["All Furniture", "Sofas", "Armchairs", "Coffee tables", "Shelving", "Sideboards", "Accessories"] },
+      { heading: "LIVING", items: ["All Furniture", "Sofas", "Armchairs", "Coffee tables", "Shelving", "Sideboards", "Beds", "Accessories"] },
       { heading: "DINING & WORK", items: ["Dining tables", "Chairs", "Bar stools", "Desks", "Office chairs", "Accessories"] },
     ],
   },
@@ -107,10 +107,25 @@ export type HeaderAccount = { signedIn: boolean; albums: number; name?: string }
 
 const CATEGORY_SLUGS: Record<string, string> = { Lighting: "lighting", Furniture: "furniture", "Decor (Accessories)": "decor" };
 
-/** "All …" items open the category; every other item also preselects its typology filter. */
+/** Typologies without a menu item of their own, listed under the closest item ("Coffee tables" also opens side tables). */
+const ITEM_ALSO: Record<string, Record<string, string[]>> = {
+  furniture: {
+    Armchairs: ["Poufs", "Sun loungers"],
+    "Coffee tables": ["Side tables"],
+    Chairs: ["Benches"],
+    "Bar stools": ["Stools"],
+    "Dining tables": ["Meeting tables"],
+    Beds: ["Bed bases", "Mattresses"],
+    Accessories: ["Sunshades", "Parasols", "Pavilions", "Planters", "Outdoor kitchens"],
+  },
+  decor: { Textiles: ["Pillows", "Duvets", "Toppers", "Protectors"] },
+};
+
+/** "All …" items open the category; every other item also preselects its typology filter (and its related typologies). */
 function catalogueHref(category: string, item?: string) {
-  const params = new URLSearchParams({ category: CATEGORY_SLUGS[category] ?? category.toLowerCase() });
-  if (item && !/^all\b/i.test(item)) params.set("typology", item);
+  const slug = CATEGORY_SLUGS[category] ?? category.toLowerCase();
+  const params = new URLSearchParams({ category: slug });
+  if (item && !/^all\b/i.test(item)) for (const t of [item, ...(ITEM_ALSO[slug]?.[item] ?? [])]) params.append("typology", t);
   return `/catalogue?${params.toString()}`;
 }
 
