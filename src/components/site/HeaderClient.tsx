@@ -45,7 +45,7 @@ const CATEGORIES: Category[] = [
     ],
   },
   {
-    label: "Decor (Accessories)",
+    label: "Decor",
     groups: [
       { heading: "DECOR", items: ["All Decor", "Mirrors", "Rugs", "Vases & objects", "Textiles", "Wall art"] },
     ],
@@ -105,7 +105,7 @@ function LanguageSwitch({ className, light }: { className?: string; light: boole
 
 export type HeaderAccount = { signedIn: boolean; albums: number; name?: string };
 
-const CATEGORY_SLUGS: Record<string, string> = { Lighting: "lighting", Furniture: "furniture", "Decor (Accessories)": "decor" };
+const CATEGORY_SLUGS: Record<string, string> = { Lighting: "lighting", Furniture: "furniture", Decor: "decor", "Decor (Accessories)": "decor" };
 
 /** Typologies without a menu item of their own, listed under the closest item ("Coffee tables" also opens side tables). */
 const ITEM_ALSO: Record<string, Record<string, string[]>> = {

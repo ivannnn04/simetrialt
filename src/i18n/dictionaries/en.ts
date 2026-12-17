@@ -33,7 +33,8 @@ export const en = {
     empty: "No results were found for your query",
   },
   /** Category, typology and menu-group names shown in the header menu and on product cards. Keys are the English values. */
-  terms: {} as Record<string, string>,
+  // the database category is still called "Decor (Accessories)"; the site shows "Decor"
+  terms: { "decor (accessories)": "Decor" } as Record<string, string>,
   home: {
     hero: {
       text: "For long-term projects with real volume — hotels, offices, residential developments — Simetria sources, specifies and delivers from a single point of accountability.",
@@ -680,7 +681,7 @@ export const en = {
     text: "We source, specify, deliver, and coordinate every stage of your furnishing project.",
     cta: "Get in touch",
     columns: { products: "Products", services: "Services", company: "Company", social: "Social media" },
-    products: { furniture: "Furniture", lighting: "Lighting", decor: "Decor (Accessories)", outlet: "Outlet" },
+    products: { furniture: "Furniture", lighting: "Lighting", decor: "Decor", outlet: "Outlet" },
     services: {
       lighting: "Lighting design & solutions",
       smartHome: "Smart home systems",

@@ -39,7 +39,7 @@ export const lt: Dictionary = {
     // categories
     lighting: "Šviestuvai",
     furniture: "Baldai",
-    "decor (accessories)": "Interjero detalės (aksesuarai)",
+    "decor (accessories)": "Dekoras",
     decor: "Dekoras",
     tables: "Stalai",
     // menu groups
@@ -944,7 +944,7 @@ export const lt: Dictionary = {
     text: "Mes parenkame, suderiname, pristatome ir koordinuojame kiekvieną jūsų interjero įrengimo projekto etapą.",
     cta: "Susisiekite su mumis",
     columns: { products: "Produktai", services: "Paslaugos", company: "Įmonė", social: "Socialiniai tinklai" },
-    products: { furniture: "Baldai", lighting: "Apšvietimas", decor: "Interjero detalės (aksesuarai)", outlet: "Išparduotuvė" },
+    products: { furniture: "Baldai", lighting: "Apšvietimas", decor: "Dekoras", outlet: "Išparduotuvė" },
     services: {
       lighting: "Apšvietimo projektavimas ir sprendimai",
       smartHome: "Išmaniųjų namų sistemos",
