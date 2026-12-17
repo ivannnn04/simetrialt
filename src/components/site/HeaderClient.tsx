@@ -25,14 +25,14 @@ const CATEGORIES: Category[] = [
         heading: "INDOOR LIGHTING",
         items: [
           "All Lamps", "Pendant Lights", "Ceiling Lights", "Wall Lights", "Table Lights", "Floor Lamps",
-          "Recessed Lights", "Spotlights", "Systems", "Profile", "Rechargeable lights",
+          "Recessed Lights", "Spotlights", "Systems", "Profile", "Rechargeable lights", "Accessories",
         ],
       },
       {
         heading: "OUTDOOR LIGHTING",
         items: [
           "Spotlights", "Ceiling lights", "Wall lights", "Bollards", "Recessed lights", "Floor lamps",
-          "Pendant lights", "Rechargeable lights",
+          "Pendant lights", "Rechargeable lights", "Accessories",
         ],
       },
     ],
@@ -40,8 +40,8 @@ const CATEGORIES: Category[] = [
   {
     label: "Furniture",
     groups: [
-      { heading: "LIVING", items: ["All Furniture", "Sofas", "Armchairs", "Coffee tables", "Shelving", "Sideboards"] },
-      { heading: "DINING & WORK", items: ["Dining tables", "Chairs", "Bar stools", "Desks", "Office chairs"] },
+      { heading: "LIVING", items: ["All Furniture", "Sofas", "Armchairs", "Coffee tables", "Shelving", "Sideboards", "Accessories"] },
+      { heading: "DINING & WORK", items: ["Dining tables", "Chairs", "Bar stools", "Desks", "Office chairs", "Accessories"] },
     ],
   },
   {
