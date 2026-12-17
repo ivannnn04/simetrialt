@@ -121,11 +121,11 @@ const readHomeCategories = unstable_cache(
         const [types, reps] = await Promise.all([
           db.$queryRaw<{ typology: string }[]>`
             SELECT s.typology FROM "ProductGroupStat" s
-            WHERE s.typology IS NOT NULL AND s."categoryId" = (SELECT id FROM "Category" WHERE slug = ${c.slug})
+            WHERE s.typology IS NOT NULL AND s.typology <> 'Accessories' AND s."categoryId" = (SELECT id FROM "Category" WHERE slug = ${c.slug})
             GROUP BY s.typology ORDER BY COUNT(*) DESC LIMIT 4`,
           db.$queryRaw<{ rep: string }[]>`
             SELECT s."repNewest" AS rep FROM "ProductGroupStat" s
-            WHERE s."categoryId" = (SELECT id FROM "Category" WHERE slug = ${c.slug})
+            WHERE s."categoryId" = (SELECT id FROM "Category" WHERE slug = ${c.slug}) AND COALESCE(s.typology, '') <> 'Accessories'
             ORDER BY s."maxUpdated" DESC LIMIT 40`,
         ]);
         const products = reps.length

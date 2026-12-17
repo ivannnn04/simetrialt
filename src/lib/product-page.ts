@@ -330,6 +330,7 @@ export async function loadProduct(slug: string): Promise<ProductView | null> {
       let related = await (product.categoryId
         ? db.$queryRaw<{ rep: string }[]>`
             SELECT "repRelevance" AS rep FROM "ProductGroupStat" WHERE "categoryId" = ${product.categoryId} AND "groupKey" <> ${groupKey}
+              AND (COALESCE(typology, '') <> 'Accessories' OR ${product.typology === "Accessories"})
             ORDER BY "maxUpdated" DESC LIMIT 6`
             .then((rows) => (rows.length ? db.product.findMany({ where: { id: { in: rows.map((r) => r.rep) } }, include: { category: true, images: { orderBy: { sort: "asc" }, take: 2 } } }).then((ps) => rows.map((r) => ps.find((x) => x.id === r.rep)!).filter(Boolean)) : []))
             .catch(() => null)

@@ -241,6 +241,8 @@ const pageOfGroups = unstable_cache(
       const sc: Prisma.Sql[] = [Prisma.sql`TRUE`];
       if (f.category.length) sc.push(Prisma.sql`s."categoryId" IN (SELECT id FROM "Category" WHERE slug IN (${Prisma.join(f.category)}))`);
       if (f.typology.length) sc.push(Prisma.sql`s.typology IN (${Prisma.join(f.typology)})`);
+      // accessories / spare parts are listed only under their own menu item (typology filter) or a text search
+      else if (!f.q && !f.collection.length) sc.push(Prisma.sql`COALESCE(s.typology, '') <> 'Accessories'`);
       if (f.brand.length) sc.push(Prisma.sql`s.brand IN (${Prisma.join(f.brand)})`);
       const cc = collectionCond(Prisma.sql`s."groupKey"`, f.collection);
       if (cc) sc.push(cc);
@@ -264,6 +266,7 @@ const pageOfGroups = unstable_cache(
     if (f.saleOnly) cond.push(Prisma.sql`p."salePriceCents" IS NOT NULL`);
     if (f.category.length) cond.push(Prisma.sql`p."categoryId" IN (SELECT id FROM "Category" WHERE slug IN (${Prisma.join(f.category)}))`);
     if (f.typology.length) cond.push(Prisma.sql`p.typology IN (${Prisma.join(f.typology)})`);
+    else if (!f.q && !f.collection.length) cond.push(Prisma.sql`COALESCE(p.typology, '') <> 'Accessories'`);
     if (f.brand.length) cond.push(Prisma.sql`p.brand IN (${Prisma.join(f.brand)})`);
     if (f.material.length) cond.push(Prisma.sql`p.material IN (${Prisma.join(f.material)})`);
     if (f.display.length === 1) cond.push(Prisma.sql`p."inShowroom" = ${f.display[0] === "In showroom"}`);
