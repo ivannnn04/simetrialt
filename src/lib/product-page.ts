@@ -304,7 +304,9 @@ export async function loadProduct(slug: string): Promise<ProductView | null> {
           const values = Array.from(new Set(variants.map((v) => v.attrs[key]).filter(Boolean)));
           if (key === "Fabric category") values.sort((a, b) => a.localeCompare(b));
           // plain lengths (profile systems: 51, 101, 201, 301) from shortest; SKU order would put 51 last
-          if (key === "Size" && values.every((v) => /^\d+(\.\d+)?$/.test(v))) values.sort((a, b) => Number(a) - Number(b));
+          // also diameters "Ø 30 cm", "Ø 100 cm" (catalogue order is often 100, 30, 50)
+          const sizeNum = (v: string) => v.match(/^(?:\d+x)?(?:Ø ?)?(\d+(?:\.\d+)?)(?: ?(?:cm|mm))?$/)?.[1];
+          if (key === "Size" && values.every((v) => sizeNum(v))) values.sort((a, b) => Number(sizeNum(a)) - Number(sizeNum(b)));
           // upholstery price grades: customer's fabric, the fabric categories from cheapest, then leather A–D
           if (key === "Covering") {
             const rank = (v: string) => {
