@@ -108,7 +108,7 @@ export function ProductInfo({ product, variant, onSelect }: Props) {
   const t = useT();
   const p = t.product;
   const [qty, setQty] = useState(1);
-  const [openDetail, setOpenDetail] = useState<number | null>(0);
+  const [openDetail, setOpenDetail] = useState<number | null>(null);
   const [added, setAdded] = useState(false);
 
   const hasPrice = variant.priceCents > 0;
@@ -517,7 +517,7 @@ export function ProductInfo({ product, variant, onSelect }: Props) {
         )}
       </div>
 
-      {/* Details accordion (node 4217:46921): first row open by default */}
+      {/* Details accordion (node 4217:46921): all rows closed at first */}
       <div className="flex w-full max-w-[504px] flex-col">
         {details.map((d, i) => {
           const open = openDetail === i;
