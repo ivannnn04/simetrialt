@@ -183,6 +183,7 @@ export const lt: Dictionary = {
     "colour temperature": "Spalvos temperatūra",
     control: "Valdymas",
     dimming: "Reguliavimas",
+    "power supply": "Maitinimas",
     model: "Modelis",
     version: "Versija",
     diffuser: "Sklaidytuvas",
