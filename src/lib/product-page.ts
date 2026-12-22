@@ -251,11 +251,20 @@ export async function loadProduct(slug: string): Promise<ProductView | null> {
       });
       const groupOptions = optRows.filter((r) => r.groupKey === groupKey).map(optView);
       const sharedPhotos = photoRows.filter((r) => r.groupKey === groupKey);
+      // the model's common photos (rooms, all colours together, details) follow a variant's own photos; a shared photo of
+      // one colour only does not, so the black lamp is not shown after the red one
+      const commonPhotos = sharedPhotos.filter((r) => !r.variantOnly);
       const ownPhotos = new Map<string, typeof photoRows>();
       for (const r of photoRows) if (r.productId) ownPhotos.set(r.productId, [...(ownPhotos.get(r.productId) ?? []), r]);
+      const imagesOf = (id: string) => {
+        const own = ownPhotos.get(id);
+        if (!own) return sharedPhotos;
+        const seen = new Set(own.map((r) => r.url));
+        return [...own, ...commonPhotos.filter((r) => !seen.has(r.url))];
+      };
       const withImages = candidates.map((c) => ({
         ...c,
-        images: (ownPhotos.get(c.id) ?? sharedPhotos).map((r) => ({ id: r.id, url: r.url, alt: c.name, sort: r.sort, productId: c.id })),
+        images: imagesOf(c.id).map((r) => ({ id: r.id, url: r.url, alt: c.name, sort: r.sort, productId: c.id })),
       }));
       const siblings = withImages.filter((c) => c.id === product.id || (c.groupKey ?? deriveVariant(c).groupKey) === groupKey);
       // a variant without a photo of its own (a colour the manufacturer did not photograph) shows the model's photos

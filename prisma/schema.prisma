@@ -205,6 +205,9 @@ model ProductPhoto {
   groupKey  String?
   product   Product? @relation(fields: [productId], references: [id], onDelete: Cascade)
   productId String?
+  /// a shared photo of the group that shows one variant only (the black lamp of a card in eight colours): shown to
+  /// variants without photos of their own, but not after the own photos of the other variants
+  variantOnly Boolean @default(false)
 
   @@index([productId])
   @@index([groupKey])
