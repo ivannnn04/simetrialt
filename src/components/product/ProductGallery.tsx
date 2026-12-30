@@ -155,7 +155,8 @@ function Lightbox({ photos, name, start, onClose }: { photos: string[]; name: st
               aria-label={`Photo ${i + 1}`}
               aria-current={i === index}
               className={cn(
-                "h-16 w-20 shrink-0 overflow-hidden border-2 transition-opacity md:h-20 md:w-24",
+                // relative: the thumbnail is a fill image and must stay inside its button, not cover the whole lightbox
+                "relative h-16 w-20 shrink-0 overflow-hidden border-2 transition-opacity md:h-20 md:w-24",
                 i === index ? "border-white opacity-100" : "border-transparent opacity-50 hover:opacity-90"
               )}
             >
