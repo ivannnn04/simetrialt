@@ -43,7 +43,7 @@ export function ProductGallery({ images, name }: Props) {
               <button
                 type="button"
                 onClick={() => setOpen(Math.max(0, photos.indexOf(src)))}
-                className="size-full cursor-zoom-in"
+                className="relative size-full cursor-zoom-in"
                 aria-label={`Open photo ${i + 1} full screen`}
               >
                 <OptImage src={src} alt={i === 0 ? name : ""} sizes="(min-width: 993px) 50vw, 100vw" priority={i === 0} lazy={i > 1} className="object-cover" />
@@ -97,6 +97,18 @@ function Lightbox({ photos, name, start, onClose }: { photos: string[]; name: st
     };
   }, [count, onClose]);
 
+  // the photo's own size: a small manufacturer photo (some are ~400 px) is shown at most twice its size instead of being
+  // blown up to the whole screen and turning blurry
+  const [natural, setNatural] = useState<Record<string, { w: number; h: number }>>({});
+  const src = photos[index];
+  useEffect(() => {
+    if (natural[src]) return;
+    const img = new window.Image();
+    img.onload = () => setNatural((n) => ({ ...n, [src]: { w: img.naturalWidth, h: img.naturalHeight } }));
+    img.src = src;
+  }, [src, natural]);
+  const size = natural[src];
+
   // keep the active thumbnail in view
   useEffect(() => {
     const thumb = strip.current?.children[index] as HTMLElement | undefined;
@@ -132,7 +144,9 @@ function Lightbox({ photos, name, start, onClose }: { photos: string[]; name: st
           touchX.current = null;
         }}
       >
-        <div className="relative size-full"><OptImage key={photos[index]} src={photos[index]} alt={name} sizes="100vw" className="select-none object-contain" /></div>
+        <div className="relative size-full" style={size ? { maxWidth: size.w * 2, maxHeight: size.h * 2 } : undefined}>
+          <OptImage key={src} src={src} alt={name} sizes="100vw" className="select-none object-contain" />
+        </div>
         {count > 1 && (
           <>
             <button type="button" onClick={() => go(index - 1)} aria-label="Previous photo" className={cn(arrow, "left-2 md:left-6")}>
